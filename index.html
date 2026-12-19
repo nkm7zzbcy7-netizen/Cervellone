@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Il Cervellone — WebApp</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0b0f19;
@@ -91,7 +92,6 @@
     .card h2, .card h3 { margin: 0 0 10px; font-size: 16px; }
     .muted { color: var(--muted); font-size: 13px; }
 
-    /* Modalità Presentatore Live (unica e pulita) */
     .live-stage {
       max-width: 980px;
       margin: 0 auto;
@@ -102,13 +102,7 @@
       min-height: calc(100dvh - 60px);
       justify-content: center;
     }
-    .live-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+    .live-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .live-question {
       font-size: clamp(24px, 3.6vw, 40px);
       font-weight: 850;
@@ -118,11 +112,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
     }
-    .live-options {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
+    .live-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .live-opt {
       padding: 18px 20px;
       border-radius: 16px;
@@ -142,14 +132,7 @@
       background: rgba(56, 189, 248, 0.18); color: var(--accent);
       flex-shrink: 0;
     }
-    .live-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-top: 6px;
-    }
+    .live-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
 
     .timer-bar {
       height: 10px;
@@ -168,15 +151,11 @@
     }
 
     .players-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .player-tile {
-      background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px;
-    }
+    .player-tile { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     .player-tile .score { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 6px; }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
     .dot.online { background: var(--ok); }
 
-    /* Interfaccia Giocatore (Mobile) */
     .player-shell {
       max-width: 460px; margin: 0 auto; padding: 16px;
       display: flex; flex-direction: column; gap: 14px;
@@ -217,6 +196,11 @@
       padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
       background: rgba(129, 140, 248, 0.18); color: #c7d2fe;
     }
+    .links-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .links-box a {
+      color: var(--accent); font-size: 12px; text-decoration: none;
+      padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);
+    }
   </style>
 </head>
 <body>
@@ -224,6 +208,7 @@
     <div class="brand">
       <span>IL CERVELLONE</span>
       <span class="badge" id="roleBadge">HOST</span>
+      <span class="badge" id="netBadge">LOCAL</span>
       <span class="muted" id="lastAnsBadge"></span>
     </div>
 
@@ -245,6 +230,12 @@
   <main id="appRoot"></main>
 
   <script>
+    // Inserisci qui URL e anon key del tuo progetto Supabase per attivare il multiplayer online
+    const DEFAULT_SUPABASE = {
+      url: "",
+      anonKey: ""
+    };
+
     const LETTERS = ["A", "B", "C", "D", "E", "F"];
     const DEFAULT_DURATION_SEC = 15;
 
@@ -305,6 +296,7 @@
 
     class LocalTransport {
       constructor(roomCode, onMessage) {
+        this.kind = "LOCAL";
         this.roomCode = roomCode;
         this.onMessage = onMessage;
         this.channelName = "cervellone_bus_" + roomCode;
@@ -321,11 +313,9 @@
         window.addEventListener("storage", this._storageHandler);
       }
       send(msg) {
-        const payload = { ...msg, ts: msg.ts || Date.now(), _nonce: Math.random().toString(36).slice(2, 8) };
+        const payload = { ...msg, ts: msg.ts || Date.now() };
         if (this.bc) this.bc.postMessage(payload);
-        try {
-          localStorage.setItem(this.channelName, JSON.stringify({ msg: payload, at: Date.now() }));
-        } catch {}
+        try { localStorage.setItem(this.channelName, JSON.stringify({ msg: payload, at: Date.now() })); } catch {}
       }
       close() {
         if (this.bc) this.bc.close();
@@ -333,12 +323,102 @@
       }
     }
 
+    class SupabaseTransport {
+      constructor(roomCode, config, isHost, onMessage) {
+        this.kind = "SUPABASE";
+        this.roomCode = roomCode;
+        this.isHost = isHost;
+        this.onMessage = onMessage;
+        this.client = window.supabase.createClient(config.url, config.anonKey);
+        this.channel = null;
+        this._init();
+      }
+
+      async _init() {
+        const { data: roomRow } = await this.client
+          .from("rooms")
+          .select("state")
+          .eq("code", this.roomCode)
+          .maybeSingle();
+
+        if (roomRow && roomRow.state && Object.keys(roomRow.state).length) {
+          this.onMessage({ type: "STATE_SYNC", state: roomRow.state });
+        } else if (this.isHost) {
+          await this.client.from("rooms").upsert({
+            code: this.roomCode,
+            state: gameState,
+            updated_at: new Date().toISOString()
+          });
+        }
+
+        this.channel = this.client
+          .channel("cervellone_" + this.roomCode)
+          .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "rooms",
+            filter: `code=eq.${this.roomCode}`
+          }, (payload) => {
+            const st = payload.new?.state;
+            if (st) this.onMessage({ type: "STATE_SYNC", state: st });
+          })
+          .on("postgres_changes", {
+            event: "INSERT",
+            schema: "public",
+            table: "answers",
+            filter: `room_code=eq.${this.roomCode}`
+          }, (payload) => {
+            const row = payload.new;
+            if (!row) return;
+            this.onMessage({
+              type: "PLAYER_ANSWER",
+              slot: row.slot,
+              letter: row.letter,
+              roundSeq: row.round_seq,
+              clientId: row.client_id,
+              ts: new Date(row.created_at).getTime()
+            });
+          })
+          .subscribe();
+      }
+
+      async send(msg) {
+        if (msg.type === "STATE_SYNC" && this.isHost) {
+          await this.client.from("rooms").upsert({
+            code: this.roomCode,
+            state: msg.state,
+            updated_at: new Date().toISOString()
+          });
+        } else if (msg.type === "PLAYER_ANSWER") {
+          await this.client.from("answers").upsert({
+            room_code: this.roomCode,
+            round_seq: msg.roundSeq,
+            slot: msg.slot,
+            letter: msg.letter,
+            client_id: msg.clientId
+          }, { onConflict: "room_code,round_seq,slot", ignoreDuplicates: true });
+        } else if (msg.type === "PLAYER_JOIN" || msg.type === "PLAYER_HEARTBEAT") {
+          await this.client.from("players").upsert({
+            room_code: this.roomCode,
+            slot: msg.slot,
+            client_id: msg.clientId,
+            last_seen: new Date().toISOString()
+          }, { onConflict: "room_code,slot" });
+        }
+      }
+
+      close() {
+        if (this.channel && this.client) {
+          this.client.removeChannel(this.channel);
+        }
+      }
+    }
+
     function computePoints(params, scoring) {
       const { isCorrect, timedOut, elapsedSec, totalSec, currentScore } = params;
       let delta = 0;
-      if (timedOut) {
-        delta = 0;
-      } else if (isCorrect) {
+      if (timedOut) delta = 0;
+      else if (isCorrect) {
         const safeTotal = Math.max(1, totalSec || DEFAULT_DURATION_SEC);
         const clamped = Math.max(0, Math.min(safeTotal, elapsedSec));
         const ratio = (safeTotal - clamped) / safeTotal;
@@ -354,16 +434,29 @@
     let currentView = urlCfg.view;
     let roomCode = urlCfg.room;
     const clientId = getClientId();
-    let hostLiveMode = false; // true = schermata presentatore pulita (solo domanda + risposte)
+    let hostLiveMode = false;
 
     const stateKey = () => `cervellone_state_${roomCode}`;
+    const sbConfigKey = () => "cervellone_sb_config";
+
+    function getSupabaseConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(sbConfigKey()) || "{}");
+        return {
+          url: (saved.url || DEFAULT_SUPABASE.url || "").trim(),
+          anonKey: (saved.anonKey || DEFAULT_SUPABASE.anonKey || "").trim()
+        };
+      } catch {
+        return { url: DEFAULT_SUPABASE.url, anonKey: DEFAULT_SUPABASE.anonKey };
+      }
+    }
 
     function createInitialState() {
       return {
         gameStarted: false,
         roundSeq: 0,
         questionIndex: -1,
-        phase: "IDLE", // IDLE | QUESTION_SHOWN | OPTIONS_REVEALED | CLOSED
+        phase: "IDLE",
         optionsRevealed: false,
         timerRunning: false,
         durationSec: DEFAULT_DURATION_SEC,
@@ -406,14 +499,13 @@
 
     function initTransport() {
       if (transport) transport.close();
-      transport = new LocalTransport(roomCode, handleRemoteMessage);
-    }
-
-    function mergeAnswers(incomingAnswers) {
-      if (!incomingAnswers) return;
-      for (const [k, v] of Object.entries(incomingAnswers)) {
-        if (!gameState.answers[k]) gameState.answers[k] = v;
+      const sb = getSupabaseConfig();
+      if (sb.url && sb.anonKey && window.supabase) {
+        transport = new SupabaseTransport(roomCode, sb, currentView === "host", handleRemoteMessage);
+      } else {
+        transport = new LocalTransport(roomCode, handleRemoteMessage);
       }
+      document.getElementById("netBadge").textContent = transport.kind;
     }
 
     function handleRemoteMessage(msg) {
@@ -421,7 +513,7 @@
 
       if (msg.type === "STATE_SYNC" && msg.state) {
         const incoming = msg.state;
-        const mergedAnswers = { ...incoming.answers };
+        const mergedAnswers = { ...(incoming.answers || {}) };
         for (const [k, v] of Object.entries(gameState.answers || {})) {
           if (!mergedAnswers[k]) mergedAnswers[k] = v;
         }
@@ -429,34 +521,24 @@
           ...gameState,
           ...incoming,
           answers: mergedAnswers,
-          // Mantieni il timer locale più recente se stiamo già correndo sullo stesso round
           remainingSec: (gameState.roundSeq === incoming.roundSeq && gameState.timerRunning)
             ? Math.min(gameState.remainingSec, incoming.remainingSec)
             : incoming.remainingSec
         };
         persistOnly();
         render();
-      } else if (msg.type === "PLAYER_JOIN") {
-        const p = gameState.players[msg.slot];
-        if (p) {
-          p.clientId = msg.clientId;
-          p.lastSeen = Date.now();
-          if (currentView === "host") broadcastState();
-          else persistOnly();
-          render();
-        }
-      } else if (msg.type === "PLAYER_HEARTBEAT") {
+      } else if (msg.type === "PLAYER_JOIN" || msg.type === "PLAYER_HEARTBEAT") {
         const p = gameState.players[msg.slot];
         if (p) {
           p.clientId = msg.clientId;
           p.lastSeen = Date.now();
           persistOnly();
+          render();
         }
       } else if (msg.type === "PLAYER_ANSWER") {
         if (currentView === "host" || currentView === "split4g") {
           processAnswer(msg.slot, msg.letter, msg.roundSeq, msg.ts || Date.now());
         } else {
-          // Anche su altre schede salva in locale l'anteprima della risposta per coerenza
           const key = `${msg.roundSeq}:${msg.slot}`;
           if (!gameState.answers[key]) {
             gameState.answers[key] = { letter: msg.letter, receivedAt: msg.ts || Date.now(), elapsedSec: 0, isCorrect: null, delta: 0 };
@@ -505,12 +587,8 @@
       if (!q) return;
       gameState.optionsRevealed = true;
       gameState.phase = "OPTIONS_REVEALED";
-      if (gameState.scoring.startTimerOnReveal) {
-        startTimer();
-      } else {
-        broadcastState();
-        render();
-      }
+      if (gameState.scoring.startTimerOnReveal) startTimer();
+      else { broadcastState(); render(); }
     }
 
     function startTimer() {
@@ -529,11 +607,8 @@
         const key = `${gameState.roundSeq}:${slot}`;
         const ans = gameState.answers[key];
         const p = gameState.players[slot];
-        if (ans) {
-          breakdown.push({ slot, name: p.name, letter: ans.letter, isCorrect: ans.isCorrect, delta: ans.delta, elapsedSec: ans.elapsedSec });
-        } else if (timedOutSlots.includes(slot)) {
-          breakdown.push({ slot, name: p.name, letter: "—", isCorrect: false, delta: 0, timeout: true });
-        }
+        if (ans) breakdown.push({ slot, name: p.name, letter: ans.letter, isCorrect: ans.isCorrect, delta: ans.delta, elapsedSec: ans.elapsedSec });
+        else if (timedOutSlots.includes(slot)) breakdown.push({ slot, name: p.name, letter: "—", isCorrect: false, delta: 0, timeout: true });
       }
       gameState.lastBreakdown = breakdown;
       broadcastState();
@@ -562,23 +637,12 @@
       }, gameState.scoring);
 
       p.score = calc.nextScore;
-      gameState.answers[key] = {
-        letter,
-        receivedAt,
-        elapsedSec: Number(elapsedSec.toFixed(2)),
-        isCorrect: !!opt.isCorrect,
-        delta: calc.delta
-      };
+      gameState.answers[key] = { letter, receivedAt, elapsedSec: Number(elapsedSec.toFixed(2)), isCorrect: !!opt.isCorrect, delta: calc.delta };
       gameState.lastAnswerInfo = `Slot ${slot} → ${letter} (${calc.delta >= 0 ? "+" : ""}${calc.delta})`;
 
       const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
-      const allAnswered = activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`]);
-      if (allAnswered) {
-        closeRound([]);
-      } else {
-        broadcastState();
-        render();
-      }
+      if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) closeRound([]);
+      else { broadcastState(); render(); }
     }
 
     function manualScore(slot, delta) {
@@ -594,21 +658,17 @@
       const elapsed = (Date.now() - gameState.startedAt) / 1000;
       const rem = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
       gameState.remainingSec = rem;
-
       if (rem <= 0) {
-        const missing = [1, 2, 3, 4]
-          .filter(s => gameState.players[s].active && !gameState.answers[`${gameState.roundSeq}:${s}`]);
+        const missing = [1, 2, 3, 4].filter(s => gameState.players[s].active && !gameState.answers[`${gameState.roundSeq}:${s}`]);
         closeRound(missing);
         return;
       }
-
       const fill = document.getElementById("timerFill");
       const txt = document.getElementById("timerText");
       if (fill) fill.style.width = `${(rem / gameState.durationSec) * 100}%`;
       if (txt) txt.textContent = `${rem.toFixed(1)}s`;
-
       const now = Date.now();
-      if (now - lastBroadcastTick > 500) {
+      if (now - lastBroadcastTick > 1000) {
         lastBroadcastTick = now;
         broadcastState();
       }
@@ -626,11 +686,7 @@
             <span class="pill-status">Domanda ${gameState.questionIndex + 1} / ${gameState.questions.length} · ${q?.category || ""}</span>
             <span class="muted">Risposte: <strong>${answeredCount}/${activeSlots.length}</strong> · <strong id="timerText">${Number(gameState.remainingSec).toFixed(1)}s</strong></span>
           </div>
-
-          <div class="live-question">
-            ${q ? q.text : "Nessuna domanda caricata."}
-          </div>
-
+          <div class="live-question">${q ? q.text : "Nessuna domanda caricata."}</div>
           ${q && gameState.optionsRevealed ? `
             <div class="live-options">
               ${q.options.map(o => `
@@ -641,7 +697,6 @@
               `).join("")}
             </div>
           ` : ""}
-
           <div class="live-bar">
             <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
             <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
@@ -653,15 +708,28 @@
     }
 
     function renderHostSetup() {
-      const q = getCurrentQuestion();
+      const sb = getSupabaseConfig();
+      const base = location.href.split("?")[0];
       return `
         <div class="container">
           <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div>
               <h2 style="margin:0;">Regia & Preparazione</h2>
-              <div class="muted">Avvia il gioco per passare alla schermata presentatore pulita (solo domanda e risposte).</div>
+              <div class="muted">Link rapidi giocatori (stanza <strong>${roomCode}</strong>):</div>
+              <div class="links-box">
+                ${[1, 2, 3, 4].map(s => `<a href="${base}?room=${roomCode}&role=player&slot=${s}" target="_blank">Giocatore ${s}</a>`).join("")}
+              </div>
             </div>
             <button class="primary" onclick="startGameLive()">▶ Avvia gioco (Schermata Live)</button>
+          </div>
+
+          <div class="card">
+            <h3>Connessione Supabase</h3>
+            <div class="form-row">
+              <input id="sbUrlInput" placeholder="Project URL (https://xxxx.supabase.co)" value="${sb.url}" />
+              <input id="sbKeyInput" placeholder="anon / publishable key" value="${sb.anonKey}" />
+            </div>
+            <button onclick="saveSupabaseConfig()">Salva e connetti</button>
           </div>
 
           <div class="grid-host">
@@ -770,7 +838,6 @@
             </div>
             <div style="font-size:24px;font-weight:900;color:var(--accent);">${p.score} pt</div>
           </div>
-
           <div class="letters-stack">
             ${letters.map(letter => {
               const selected = myAns?.letter === letter;
@@ -783,7 +850,6 @@
               `;
             }).join("")}
           </div>
-
           <div class="muted" style="text-align:center;">
             ${myAns ? `Risposta inviata: <strong>${myAns.letter}</strong>` : canAnswer ? "Tocca una lettera per rispondere" : "In attesa del presentatore..."}
           </div>
@@ -802,15 +868,18 @@
       setupBtn.textContent = hostLiveMode ? "Editor / Regia" : "Torna a Live";
 
       const root = document.getElementById("appRoot");
-      if (currentView === "host") {
-        root.innerHTML = (gameState.gameStarted && hostLiveMode) ? renderHostLive() : renderHostSetup();
-      } else if (currentView === "split4g") {
-        root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
-      } else {
-        const slot = Number(currentView.replace("player", ""));
-        root.innerHTML = renderPlayer(slot);
-      }
+      if (currentView === "host") root.innerHTML = (gameState.gameStarted && hostLiveMode) ? renderHostLive() : renderHostSetup();
+      else if (currentView === "split4g") root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
+      else root.innerHTML = renderPlayer(Number(currentView.replace("player", "")));
     }
+
+    window.saveSupabaseConfig = function () {
+      const url = document.getElementById("sbUrlInput").value.trim();
+      const anonKey = document.getElementById("sbKeyInput").value.trim();
+      localStorage.setItem(sbConfigKey(), JSON.stringify({ url, anonKey }));
+      initTransport();
+      registerPlayerSlot();
+    };
 
     window.startGameLive = startGameLive;
     window.revealOptions = revealOptions;
@@ -825,9 +894,7 @@
       const texts = [...document.querySelectorAll(".opt-text-input")].map(i => i.value.trim());
       const checks = [...document.querySelectorAll(".opt-correct-chk")].map(c => c.checked);
       const options = [];
-      texts.forEach((t, i) => {
-        if (t) options.push({ letter: LETTERS[i], text: t, isCorrect: !!checks[i] });
-      });
+      texts.forEach((t, i) => { if (t) options.push({ letter: LETTERS[i], text: t, isCorrect: !!checks[i] }); });
       if (!text || options.length < 2) return alert("Inserisci domanda e almeno 2 opzioni.");
       if (!options.some(o => o.isCorrect)) return alert("Seleziona almeno una risposta giusta.");
       gameState.questions.push({ id: "q_" + Date.now(), category, text, durationSec, options });
@@ -835,12 +902,7 @@
       render();
     };
 
-    window.deleteQuestion = function (idx) {
-      gameState.questions.splice(idx, 1);
-      broadcastState();
-      render();
-    };
-
+    window.deleteQuestion = function (idx) { gameState.questions.splice(idx, 1); broadcastState(); render(); };
     window.saveScoring = function () {
       gameState.scoring.basePoints = Number(document.getElementById("scBase").value) || 0;
       gameState.scoring.speedBonusMax = Number(document.getElementById("scBonus").value) || 0;
@@ -849,11 +911,7 @@
       broadcastState();
       render();
     };
-
-    window.toggleSlotActive = function (slot, active) {
-      gameState.players[slot].active = active;
-      broadcastState();
-    };
+    window.toggleSlotActive = function (slot, active) { gameState.players[slot].active = active; broadcastState(); };
 
     window.submitPlayerAnswer = function (slot, letter) {
       navigator.vibrate?.(35);
@@ -887,27 +945,19 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (Array.isArray(parsed)) {
-            gameState.questions = parsed;
-            broadcastState();
-            render();
-          }
+          if (Array.isArray(parsed)) { gameState.questions = parsed; broadcastState(); render(); }
         } catch { alert("JSON non valido."); }
       };
       reader.readAsText(file);
     };
 
-    document.getElementById("toggleSetupBtn").addEventListener("click", () => {
-      hostLiveMode = !hostLiveMode;
-      render();
-    });
-
+    document.getElementById("toggleSetupBtn").addEventListener("click", () => { hostLiveMode = !hostLiveMode; render(); });
     document.getElementById("viewSelect").addEventListener("change", (e) => {
       currentView = e.target.value;
+      initTransport();
       registerPlayerSlot();
       render();
     });
-
     document.getElementById("roomInput").addEventListener("change", (e) => {
       roomCode = (e.target.value || "CERV42").toUpperCase();
       gameState = loadState();
@@ -915,7 +965,6 @@
       registerPlayerSlot();
       render();
     });
-
     document.getElementById("openPlayerTabBtn").addEventListener("click", () => {
       const u = new URL(location.href);
       u.searchParams.set("room", roomCode);
