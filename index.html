@@ -230,7 +230,6 @@
   <main id="appRoot"></main>
 
   <script>
-    // Inserisci qui URL e anon key del tuo progetto Supabase per attivare il multiplayer online
     const DEFAULT_SUPABASE = {
       url: "https://tgojfztklaiswogmlpht.supabase.co",
       anonKey: "sb_publishable_3g3pByDg0N2x0mmw1Y3Mrg_F0Do9yLK"
@@ -513,15 +512,15 @@
 
       if (msg.type === "STATE_SYNC" && msg.state) {
         const incoming = msg.state;
-        const mergedAnswers = { ...(incoming.answers || {}) };
-        for (const [k, v] of Object.entries(gameState.answers || {})) {
-          if (!mergedAnswers[k]) mergedAnswers[k] = v;
-        }
+        const sameRound = gameState.roundSeq === incoming.roundSeq;
+        const mergedAnswers = sameRound
+          ? { ...(incoming.answers || {}), ...(gameState.answers || {}) }
+          : { ...(incoming.answers || {}) };
         gameState = {
           ...gameState,
           ...incoming,
           answers: mergedAnswers,
-          remainingSec: (gameState.roundSeq === incoming.roundSeq && gameState.timerRunning)
+          remainingSec: (sameRound && gameState.timerRunning)
             ? Math.min(gameState.remainingSec, incoming.remainingSec)
             : incoming.remainingSec
         };
@@ -556,7 +555,21 @@
     function startGameLive() {
       gameState.gameStarted = true;
       hostLiveMode = true;
-      if (gameState.questionIndex < 0 && gameState.questions.length > 0) {
+      gameState.questionIndex = -1;
+      gameState.roundSeq = 0;
+      gameState.phase = "IDLE";
+      gameState.optionsRevealed = false;
+      gameState.timerRunning = false;
+      gameState.startedAt = null;
+      gameState.remainingSec = DEFAULT_DURATION_SEC;
+      gameState.answers = {};
+      gameState.lastBreakdown = [];
+      gameState.lastAnswerInfo = "";
+      for (const slot of [1, 2, 3, 4]) {
+        if (gameState.players[slot]) gameState.players[slot].score = 0;
+      }
+
+      if (gameState.questions.length > 0) {
         openQuestion(0, true);
       } else {
         broadcastState();
@@ -599,7 +612,7 @@
       render();
     }
 
-    function closeRound(timedOutSlots = []) {
+    function closeRound(timedOutSlots = [], returnToSetup = false) {
       gameState.timerRunning = false;
       gameState.phase = "CLOSED";
       const breakdown = [];
@@ -611,6 +624,16 @@
         else if (timedOutSlots.includes(slot)) breakdown.push({ slot, name: p.name, letter: "—", isCorrect: false, delta: 0, timeout: true });
       }
       gameState.lastBreakdown = breakdown;
+      if (returnToSetup) {
+        hostLiveMode = false;
+      }
+      broadcastState();
+      render();
+    }
+
+    function backToSetup() {
+      gameState.timerRunning = false;
+      hostLiveMode = false;
       broadcastState();
       render();
     }
@@ -700,8 +723,11 @@
           <div class="live-bar">
             <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
             <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
-            <button class="warn" onclick="closeRound([])" ${!q || gameState.phase === "CLOSED" ? "disabled" : ""}>Chiudi round</button>
-            <button class="primary" onclick="openQuestion(gameState.questionIndex + 1, true)" ${gameState.questionIndex + 1 >= gameState.questions.length ? "disabled" : ""}>Prossima domanda →</button>
+            <button class="warn" onclick="closeRound([], true)" ${!q ? "disabled" : ""}>Chiudi round</button>
+            ${gameState.questionIndex + 1 < gameState.questions.length
+              ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, true)">Prossima domanda →</button>`
+              : `<button class="primary" onclick="backToSetup()">Termina e torna a Regia</button>`
+            }
           </div>
         </div>
       `;
@@ -884,6 +910,7 @@
     window.startGameLive = startGameLive;
     window.revealOptions = revealOptions;
     window.closeRound = closeRound;
+    window.backToSetup = backToSetup;
     window.openQuestion = openQuestion;
     window.manualScore = manualScore;
 
