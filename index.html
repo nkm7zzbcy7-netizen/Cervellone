@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Il Cervellone — WebApp</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2b;
+      --panel-2: #1a233a;
+      --border: #283554;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.4px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    input, select, textarea, button {
+      font: inherit;
+      color: var(--text);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 8px 11px;
+    }
+    input, select, textarea { outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; }
+    button.ok { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    button.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    button.bad { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 16px; }
+    .grid-host { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 980px) { .grid-host { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* Modalità Presentatore Live (unica e pulita) */
+    .live-stage {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: calc(100dvh - 60px);
+      justify-content: center;
+    }
+    .live-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .live-question {
+      font-size: clamp(24px, 3.6vw, 40px);
+      font-weight: 850;
+      line-height: 1.25;
+      padding: 28px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .live-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .live-opt {
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: clamp(18px, 2.2vw, 24px);
+      font-weight: 700;
+    }
+    .live-opt.correct { border-color: var(--ok); background: rgba(34, 197, 94, 0.16); }
+    .live-opt.wrong { border-color: var(--bad); background: rgba(239, 68, 68, 0.12); opacity: 0.75; }
+    .opt-letter {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: grid; place-items: center; font-weight: 900;
+      background: rgba(56, 189, 248, 0.18); color: var(--accent);
+      flex-shrink: 0;
+    }
+    .live-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+
+    .timer-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      flex: 1;
+      min-width: 180px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--ok), var(--warn), var(--bad));
+      transition: width 0.15s linear;
+    }
+
+    .players-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .player-tile {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .player-tile .score { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
+    .dot.online { background: var(--ok); }
+
+    /* Interfaccia Giocatore (Mobile) */
+    .player-shell {
+      max-width: 460px; margin: 0 auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 14px;
+      min-height: calc(100dvh - 64px);
+    }
+    .player-hud {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 16px;
+    }
+    .letters-stack { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .letter-rect {
+      flex: 1; min-height: 76px; border-radius: 16px;
+      font-size: 32px; font-weight: 900; letter-spacing: 1px;
+      background: var(--panel-2); border: 2px solid var(--border);
+      display: grid; place-items: center;
+    }
+    .letter-rect.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    .letter-rect.locked { opacity: 0.5; }
+
+    .split-4g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+    .split-4g .player-shell { min-height: auto; border: 1px solid var(--border); border-radius: 16px; background: rgba(19, 26, 43, 0.55); }
+
+    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+    @media (max-width: 640px) { .form-row, .live-options, .players-grid, .split-4g { grid-template-columns: 1fr; } }
+
+    .q-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow: auto; }
+    .q-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .pill-status {
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(129, 140, 248, 0.18); color: #c7d2fe;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>IL CERVELLONE</span>
+      <span class="badge" id="roleBadge">HOST</span>
+      <span class="muted" id="lastAnsBadge"></span>
+    </div>
+
+    <div class="controls-row">
+      <label class="muted">Stanza <input id="roomInput" value="CERV42" style="width:92px" /></label>
+      <select id="viewSelect">
+        <option value="host">Presentatore</option>
+        <option value="player1">Giocatore 1</option>
+        <option value="player2">Giocatore 2</option>
+        <option value="player3">Giocatore 3</option>
+        <option value="player4">Giocatore 4</option>
+        <option value="split4g">Split 4 Giocatori</option>
+      </select>
+      <button id="toggleSetupBtn" style="display:none;">Editor / Regia</button>
+      <button id="openPlayerTabBtn">↗ Nuova scheda</button>
+    </div>
+  </header>
+
+  <main id="appRoot"></main>
+
+  <script>
+    const LETTERS = ["A", "B", "C", "D", "E", "F"];
+    const DEFAULT_DURATION_SEC = 15;
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: "q1",
+        category: "Cultura Generale",
+        text: "Quale pianeta del Sistema Solare ha il maggior numero di lune confermate?",
+        durationSec: 15,
+        options: [
+          { letter: "A", text: "Marte", isCorrect: false },
+          { letter: "B", text: "Saturno", isCorrect: true },
+          { letter: "C", text: "Venere", isCorrect: false },
+          { letter: "D", text: "Mercurio", isCorrect: false }
+        ]
+      },
+      {
+        id: "q2",
+        category: "Cinema",
+        text: "Chi ha diretto il film 'Il padrino' del 1972?",
+        durationSec: 15,
+        options: [
+          { letter: "A", text: "Martin Scorsese", isCorrect: false },
+          { letter: "B", text: "Francis Ford Coppola", isCorrect: true },
+          { letter: "C", text: "Sergio Leone", isCorrect: false }
+        ]
+      }
+    ];
+
+    const DEFAULT_SCORING = {
+      basePoints: 100,
+      speedBonusMax: 100,
+      wrongPenalty: 25,
+      allowNegative: false,
+      startTimerOnReveal: true
+    };
+
+    function getClientId() {
+      const k = "cervellone_client_id";
+      let id = localStorage.getItem(k);
+      if (!id) {
+        id = "cli_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(k, id);
+      }
+      return id;
+    }
+
+    function parseUrlDefaults() {
+      const p = new URLSearchParams(location.search);
+      const role = p.get("role");
+      const slot = p.get("slot");
+      const room = p.get("room");
+      let view = "host";
+      if (role === "player" && ["1", "2", "3", "4"].includes(slot)) view = "player" + slot;
+      if (role === "split4g") view = "split4g";
+      return { view, room: (room || "CERV42").toUpperCase() };
+    }
+
+    class LocalTransport {
+      constructor(roomCode, onMessage) {
+        this.roomCode = roomCode;
+        this.onMessage = onMessage;
+        this.channelName = "cervellone_bus_" + roomCode;
+        this.bc = "BroadcastChannel" in window ? new BroadcastChannel(this.channelName) : null;
+        if (this.bc) this.bc.onmessage = (ev) => this.onMessage(ev.data);
+        this._storageHandler = (ev) => {
+          if (ev.key === this.channelName && ev.newValue) {
+            try {
+              const parsed = JSON.parse(ev.newValue);
+              if (parsed && parsed.msg) this.onMessage(parsed.msg);
+            } catch {}
+          }
+        };
+        window.addEventListener("storage", this._storageHandler);
+      }
+      send(msg) {
+        const payload = { ...msg, ts: msg.ts || Date.now(), _nonce: Math.random().toString(36).slice(2, 8) };
+        if (this.bc) this.bc.postMessage(payload);
+        try {
+          localStorage.setItem(this.channelName, JSON.stringify({ msg: payload, at: Date.now() }));
+        } catch {}
+      }
+      close() {
+        if (this.bc) this.bc.close();
+        window.removeEventListener("storage", this._storageHandler);
+      }
+    }
+
+    function computePoints(params, scoring) {
+      const { isCorrect, timedOut, elapsedSec, totalSec, currentScore } = params;
+      let delta = 0;
+      if (timedOut) {
+        delta = 0;
+      } else if (isCorrect) {
+        const safeTotal = Math.max(1, totalSec || DEFAULT_DURATION_SEC);
+        const clamped = Math.max(0, Math.min(safeTotal, elapsedSec));
+        const ratio = (safeTotal - clamped) / safeTotal;
+        delta = scoring.basePoints + Math.round(scoring.speedBonusMax * ratio);
+      } else {
+        delta = -Math.abs(scoring.wrongPenalty);
+      }
+      const nextScore = scoring.allowNegative ? currentScore + delta : Math.max(0, currentScore + delta);
+      return { delta, nextScore };
+    }
+
+    const urlCfg = parseUrlDefaults();
+    let currentView = urlCfg.view;
+    let roomCode = urlCfg.room;
+    const clientId = getClientId();
+    let hostLiveMode = false; // true = schermata presentatore pulita (solo domanda + risposte)
+
+    const stateKey = () => `cervellone_state_${roomCode}`;
+
+    function createInitialState() {
+      return {
+        gameStarted: false,
+        roundSeq: 0,
+        questionIndex: -1,
+        phase: "IDLE", // IDLE | QUESTION_SHOWN | OPTIONS_REVEALED | CLOSED
+        optionsRevealed: false,
+        timerRunning: false,
+        durationSec: DEFAULT_DURATION_SEC,
+        startedAt: null,
+        remainingSec: DEFAULT_DURATION_SEC,
+        questions: structuredClone(DEFAULT_QUESTIONS),
+        scoring: structuredClone(DEFAULT_SCORING),
+        players: {
+          1: { slot: 1, name: "Squadra 1", score: 0, clientId: null, lastSeen: 0, active: true },
+          2: { slot: 2, name: "Squadra 2", score: 0, clientId: null, lastSeen: 0, active: true },
+          3: { slot: 3, name: "Squadra 3", score: 0, clientId: null, lastSeen: 0, active: true },
+          4: { slot: 4, name: "Squadra 4", score: 0, clientId: null, lastSeen: 0, active: true }
+        },
+        answers: {},
+        lastBreakdown: [],
+        lastAnswerInfo: ""
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(stateKey());
+        if (raw) return { ...createInitialState(), ...JSON.parse(raw) };
+      } catch {}
+      return createInitialState();
+    }
+
+    let gameState = loadState();
+    let transport = null;
+    let lastBroadcastTick = 0;
+
+    function persistOnly() {
+      try { localStorage.setItem(stateKey(), JSON.stringify(gameState)); } catch {}
+    }
+
+    function broadcastState() {
+      persistOnly();
+      transport?.send({ type: "STATE_SYNC", state: gameState });
+    }
+
+    function initTransport() {
+      if (transport) transport.close();
+      transport = new LocalTransport(roomCode, handleRemoteMessage);
+    }
+
+    function mergeAnswers(incomingAnswers) {
+      if (!incomingAnswers) return;
+      for (const [k, v] of Object.entries(incomingAnswers)) {
+        if (!gameState.answers[k]) gameState.answers[k] = v;
+      }
+    }
+
+    function handleRemoteMessage(msg) {
+      if (!msg || !msg.type) return;
+
+      if (msg.type === "STATE_SYNC" && msg.state) {
+        const incoming = msg.state;
+        const mergedAnswers = { ...incoming.answers };
+        for (const [k, v] of Object.entries(gameState.answers || {})) {
+          if (!mergedAnswers[k]) mergedAnswers[k] = v;
+        }
+        gameState = {
+          ...gameState,
+          ...incoming,
+          answers: mergedAnswers,
+          // Mantieni il timer locale più recente se stiamo già correndo sullo stesso round
+          remainingSec: (gameState.roundSeq === incoming.roundSeq && gameState.timerRunning)
+            ? Math.min(gameState.remainingSec, incoming.remainingSec)
+            : incoming.remainingSec
+        };
+        persistOnly();
+        render();
+      } else if (msg.type === "PLAYER_JOIN") {
+        const p = gameState.players[msg.slot];
+        if (p) {
+          p.clientId = msg.clientId;
+          p.lastSeen = Date.now();
+          if (currentView === "host") broadcastState();
+          else persistOnly();
+          render();
+        }
+      } else if (msg.type === "PLAYER_HEARTBEAT") {
+        const p = gameState.players[msg.slot];
+        if (p) {
+          p.clientId = msg.clientId;
+          p.lastSeen = Date.now();
+          persistOnly();
+        }
+      } else if (msg.type === "PLAYER_ANSWER") {
+        if (currentView === "host" || currentView === "split4g") {
+          processAnswer(msg.slot, msg.letter, msg.roundSeq, msg.ts || Date.now());
+        } else {
+          // Anche su altre schede salva in locale l'anteprima della risposta per coerenza
+          const key = `${msg.roundSeq}:${msg.slot}`;
+          if (!gameState.answers[key]) {
+            gameState.answers[key] = { letter: msg.letter, receivedAt: msg.ts || Date.now(), elapsedSec: 0, isCorrect: null, delta: 0 };
+            persistOnly();
+            render();
+          }
+        }
+      }
+    }
+
+    function getCurrentQuestion() {
+      return gameState.questions[gameState.questionIndex] || null;
+    }
+
+    function startGameLive() {
+      gameState.gameStarted = true;
+      hostLiveMode = true;
+      if (gameState.questionIndex < 0 && gameState.questions.length > 0) {
+        openQuestion(0, true);
+      } else {
+        broadcastState();
+        render();
+      }
+    }
+
+    function openQuestion(index, keepLive = hostLiveMode) {
+      if (index < 0 || index >= gameState.questions.length) return;
+      const q = gameState.questions[index];
+      gameState.gameStarted = true;
+      hostLiveMode = keepLive;
+      gameState.questionIndex = index;
+      gameState.roundSeq += 1;
+      gameState.phase = "QUESTION_SHOWN";
+      gameState.optionsRevealed = false;
+      gameState.timerRunning = false;
+      gameState.durationSec = Number(q.durationSec) || DEFAULT_DURATION_SEC;
+      gameState.remainingSec = gameState.durationSec;
+      gameState.startedAt = null;
+      gameState.lastBreakdown = [];
+      broadcastState();
+      render();
+    }
+
+    function revealOptions() {
+      const q = getCurrentQuestion();
+      if (!q) return;
+      gameState.optionsRevealed = true;
+      gameState.phase = "OPTIONS_REVEALED";
+      if (gameState.scoring.startTimerOnReveal) {
+        startTimer();
+      } else {
+        broadcastState();
+        render();
+      }
+    }
+
+    function startTimer() {
+      gameState.timerRunning = true;
+      gameState.startedAt = Date.now();
+      gameState.remainingSec = gameState.durationSec;
+      broadcastState();
+      render();
+    }
+
+    function closeRound(timedOutSlots = []) {
+      gameState.timerRunning = false;
+      gameState.phase = "CLOSED";
+      const breakdown = [];
+      for (const slot of [1, 2, 3, 4]) {
+        const key = `${gameState.roundSeq}:${slot}`;
+        const ans = gameState.answers[key];
+        const p = gameState.players[slot];
+        if (ans) {
+          breakdown.push({ slot, name: p.name, letter: ans.letter, isCorrect: ans.isCorrect, delta: ans.delta, elapsedSec: ans.elapsedSec });
+        } else if (timedOutSlots.includes(slot)) {
+          breakdown.push({ slot, name: p.name, letter: "—", isCorrect: false, delta: 0, timeout: true });
+        }
+      }
+      gameState.lastBreakdown = breakdown;
+      broadcastState();
+      render();
+    }
+
+    function processAnswer(slot, letter, roundSeq, receivedAt) {
+      if (gameState.phase !== "OPTIONS_REVEALED" || !gameState.timerRunning) return;
+      if (roundSeq !== gameState.roundSeq) return;
+      const key = `${roundSeq}:${slot}`;
+      if (gameState.answers[key]) return;
+
+      const q = getCurrentQuestion();
+      if (!q) return;
+      const opt = q.options.find(o => o.letter === letter);
+      if (!opt) return;
+
+      const elapsedSec = Math.max(0, (receivedAt - (gameState.startedAt || receivedAt)) / 1000);
+      const p = gameState.players[slot];
+      const calc = computePoints({
+        isCorrect: !!opt.isCorrect,
+        timedOut: false,
+        elapsedSec,
+        totalSec: gameState.durationSec,
+        currentScore: p.score
+      }, gameState.scoring);
+
+      p.score = calc.nextScore;
+      gameState.answers[key] = {
+        letter,
+        receivedAt,
+        elapsedSec: Number(elapsedSec.toFixed(2)),
+        isCorrect: !!opt.isCorrect,
+        delta: calc.delta
+      };
+      gameState.lastAnswerInfo = `Slot ${slot} → ${letter} (${calc.delta >= 0 ? "+" : ""}${calc.delta})`;
+
+      const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
+      const allAnswered = activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`]);
+      if (allAnswered) {
+        closeRound([]);
+      } else {
+        broadcastState();
+        render();
+      }
+    }
+
+    function manualScore(slot, delta) {
+      const p = gameState.players[slot];
+      if (!p) return;
+      p.score = gameState.scoring.allowNegative ? p.score + delta : Math.max(0, p.score + delta);
+      broadcastState();
+      render();
+    }
+
+    function tickTimer() {
+      if (currentView !== "host" || !gameState.timerRunning || !gameState.startedAt) return;
+      const elapsed = (Date.now() - gameState.startedAt) / 1000;
+      const rem = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
+      gameState.remainingSec = rem;
+
+      if (rem <= 0) {
+        const missing = [1, 2, 3, 4]
+          .filter(s => gameState.players[s].active && !gameState.answers[`${gameState.roundSeq}:${s}`]);
+        closeRound(missing);
+        return;
+      }
+
+      const fill = document.getElementById("timerFill");
+      const txt = document.getElementById("timerText");
+      if (fill) fill.style.width = `${(rem / gameState.durationSec) * 100}%`;
+      if (txt) txt.textContent = `${rem.toFixed(1)}s`;
+
+      const now = Date.now();
+      if (now - lastBroadcastTick > 500) {
+        lastBroadcastTick = now;
+        broadcastState();
+      }
+    }
+
+    function renderHostLive() {
+      const q = getCurrentQuestion();
+      const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
+      const answeredCount = activeSlots.filter(s => !!gameState.answers[`${gameState.roundSeq}:${s}`]).length;
+      const pct = gameState.durationSec > 0 ? Math.max(0, (gameState.remainingSec / gameState.durationSec) * 100) : 0;
+
+      return `
+        <div class="live-stage">
+          <div class="live-meta">
+            <span class="pill-status">Domanda ${gameState.questionIndex + 1} / ${gameState.questions.length} · ${q?.category || ""}</span>
+            <span class="muted">Risposte: <strong>${answeredCount}/${activeSlots.length}</strong> · <strong id="timerText">${Number(gameState.remainingSec).toFixed(1)}s</strong></span>
+          </div>
+
+          <div class="live-question">
+            ${q ? q.text : "Nessuna domanda caricata."}
+          </div>
+
+          ${q && gameState.optionsRevealed ? `
+            <div class="live-options">
+              ${q.options.map(o => `
+                <div class="live-opt ${gameState.phase === "CLOSED" ? (o.isCorrect ? "correct" : "wrong") : ""}">
+                  <span class="opt-letter">${o.letter}</span>
+                  <span>${o.text}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          <div class="live-bar">
+            <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
+            <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
+            <button class="warn" onclick="closeRound([])" ${!q || gameState.phase === "CLOSED" ? "disabled" : ""}>Chiudi round</button>
+            <button class="primary" onclick="openQuestion(gameState.questionIndex + 1, true)" ${gameState.questionIndex + 1 >= gameState.questions.length ? "disabled" : ""}>Prossima domanda →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHostSetup() {
+      const q = getCurrentQuestion();
+      return `
+        <div class="container">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0;">Regia & Preparazione</h2>
+              <div class="muted">Avvia il gioco per passare alla schermata presentatore pulita (solo domanda e risposte).</div>
+            </div>
+            <button class="primary" onclick="startGameLive()">▶ Avvia gioco (Schermata Live)</button>
+          </div>
+
+          <div class="grid-host">
+            <div>
+              <div class="card">
+                <h3>Crea domanda da zero</h3>
+                <div class="form-row">
+                  <input id="newQCat" placeholder="Categoria (es. Musica)" />
+                  <input id="newQDur" type="number" value="15" min="5" max="120" />
+                </div>
+                <textarea id="newQText" rows="2" style="width:100%;margin-bottom:8px;" placeholder="Testo della domanda..."></textarea>
+                <div id="newQOpts">
+                  ${[0, 1, 2, 3].map(i => `
+                    <div class="form-row" style="align-items:center;">
+                      <input class="opt-text-input" placeholder="Opzione ${LETTERS[i]}" />
+                      <label class="muted"><input type="checkbox" class="opt-correct-chk" /> Risposta giusta</label>
+                    </div>
+                  `).join("")}
+                </div>
+                <div class="controls-row" style="margin-top:8px;">
+                  <button class="primary" onclick="addQuestionFromForm()">+ Aggiungi domanda</button>
+                  <button onclick="exportQuestions()">Esporta JSON</button>
+                  <button onclick="document.getElementById('importFile').click()">Importa JSON</button>
+                  <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importQuestions(event)" />
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Libreria domande (${gameState.questions.length})</h3>
+                <div class="q-list">
+                  ${gameState.questions.map((item, idx) => `
+                    <div class="q-item">
+                      <span><strong>${idx + 1}.</strong> ${item.text}</span>
+                      <div class="controls-row">
+                        <button onclick="openQuestion(${idx}, true)">Avvia questa</button>
+                        <button class="bad" onclick="deleteQuestion(${idx})">×</button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card">
+                <h3>Squadre & Punteggi</h3>
+                <div class="players-grid">
+                  ${[1, 2, 3, 4].map(slot => {
+                    const p = gameState.players[slot];
+                    const online = Date.now() - p.lastSeen < 25000 && !!p.clientId;
+                    const ans = gameState.answers[`${gameState.roundSeq}:${slot}`];
+                    return `
+                      <div class="player-tile">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <span><span class="dot ${online ? "online" : ""}"></span> <strong>${p.name}</strong></span>
+                          <span class="muted">${ans ? `Risposto: ${ans.letter}` : "In attesa"}</span>
+                        </div>
+                        <div class="score">${p.score} pt</div>
+                        <div class="controls-row" style="margin-top:8px;">
+                          <button onclick="manualScore(${slot}, 50)">+50</button>
+                          <button onclick="manualScore(${slot}, -25)">-25</button>
+                          <label class="muted" style="font-size:12px;">
+                            <input type="checkbox" ${p.active ? "checked" : ""} onchange="toggleSlotActive(${slot}, this.checked)" /> Attivo
+                          </label>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Punteggio automatico</h3>
+                <div class="form-row">
+                  <label class="muted">Base <input id="scBase" type="number" value="${gameState.scoring.basePoints}" style="width:100%" /></label>
+                  <label class="muted">Bonus max <input id="scBonus" type="number" value="${gameState.scoring.speedBonusMax}" style="width:100%" /></label>
+                </div>
+                <div class="form-row">
+                  <label class="muted">Malus errore <input id="scPenalty" type="number" value="${gameState.scoring.wrongPenalty}" style="width:100%" /></label>
+                  <label class="muted" style="display:flex;align-items:center;gap:6px;margin-top:16px;">
+                    <input id="scStartOnReveal" type="checkbox" ${gameState.scoring.startTimerOnReveal ? "checked" : ""} /> Timer su "Mostra risposte"
+                  </label>
+                </div>
+                <button onclick="saveScoring()">Salva regole</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayer(slot) {
+      const p = gameState.players[slot];
+      const q = getCurrentQuestion();
+      const key = `${gameState.roundSeq}:${slot}`;
+      const myAns = gameState.answers[key];
+      const canAnswer = !!(q && gameState.optionsRevealed && gameState.timerRunning && !myAns);
+      const letters = q ? q.options.map(o => o.letter) : ["A", "B", "C", "D"];
+
+      return `
+        <div class="player-shell">
+          <div class="player-hud">
+            <div>
+              <div style="font-weight:800;">${p.name} (Slot ${slot})</div>
+              <div class="muted">${gameState.phase === "OPTIONS_REVEALED" && gameState.timerRunning ? `Timer: ${Number(gameState.remainingSec).toFixed(0)}s` : gameState.phase}</div>
+            </div>
+            <div style="font-size:24px;font-weight:900;color:var(--accent);">${p.score} pt</div>
+          </div>
+
+          <div class="letters-stack">
+            ${letters.map(letter => {
+              const selected = myAns?.letter === letter;
+              return `
+                <button
+                  class="letter-rect ${selected ? "selected" : ""} ${!canAnswer ? "locked" : ""}"
+                  ${!canAnswer ? "disabled" : ""}
+                  onclick="submitPlayerAnswer(${slot}, '${letter}')"
+                >${letter}</button>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="muted" style="text-align:center;">
+            ${myAns ? `Risposta inviata: <strong>${myAns.letter}</strong>` : canAnswer ? "Tocca una lettera per rispondere" : "In attesa del presentatore..."}
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.getElementById("viewSelect").value = currentView;
+      document.getElementById("roomInput").value = roomCode;
+      document.getElementById("roleBadge").textContent = currentView.toUpperCase();
+      document.getElementById("lastAnsBadge").textContent = gameState.lastAnswerInfo ? `· ${gameState.lastAnswerInfo}` : "";
+
+      const setupBtn = document.getElementById("toggleSetupBtn");
+      setupBtn.style.display = currentView === "host" && gameState.gameStarted ? "inline-block" : "none";
+      setupBtn.textContent = hostLiveMode ? "Editor / Regia" : "Torna a Live";
+
+      const root = document.getElementById("appRoot");
+      if (currentView === "host") {
+        root.innerHTML = (gameState.gameStarted && hostLiveMode) ? renderHostLive() : renderHostSetup();
+      } else if (currentView === "split4g") {
+        root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
+      } else {
+        const slot = Number(currentView.replace("player", ""));
+        root.innerHTML = renderPlayer(slot);
+      }
+    }
+
+    window.startGameLive = startGameLive;
+    window.revealOptions = revealOptions;
+    window.closeRound = closeRound;
+    window.openQuestion = openQuestion;
+    window.manualScore = manualScore;
+
+    window.addQuestionFromForm = function () {
+      const text = document.getElementById("newQText").value.trim();
+      const category = document.getElementById("newQCat").value.trim() || "Generale";
+      const durationSec = Math.max(5, Number(document.getElementById("newQDur").value) || DEFAULT_DURATION_SEC);
+      const texts = [...document.querySelectorAll(".opt-text-input")].map(i => i.value.trim());
+      const checks = [...document.querySelectorAll(".opt-correct-chk")].map(c => c.checked);
+      const options = [];
+      texts.forEach((t, i) => {
+        if (t) options.push({ letter: LETTERS[i], text: t, isCorrect: !!checks[i] });
+      });
+      if (!text || options.length < 2) return alert("Inserisci domanda e almeno 2 opzioni.");
+      if (!options.some(o => o.isCorrect)) return alert("Seleziona almeno una risposta giusta.");
+      gameState.questions.push({ id: "q_" + Date.now(), category, text, durationSec, options });
+      broadcastState();
+      render();
+    };
+
+    window.deleteQuestion = function (idx) {
+      gameState.questions.splice(idx, 1);
+      broadcastState();
+      render();
+    };
+
+    window.saveScoring = function () {
+      gameState.scoring.basePoints = Number(document.getElementById("scBase").value) || 0;
+      gameState.scoring.speedBonusMax = Number(document.getElementById("scBonus").value) || 0;
+      gameState.scoring.wrongPenalty = Math.abs(Number(document.getElementById("scPenalty").value) || 0);
+      gameState.scoring.startTimerOnReveal = document.getElementById("scStartOnReveal").checked;
+      broadcastState();
+      render();
+    };
+
+    window.toggleSlotActive = function (slot, active) {
+      gameState.players[slot].active = active;
+      broadcastState();
+    };
+
+    window.submitPlayerAnswer = function (slot, letter) {
+      navigator.vibrate?.(35);
+      const now = Date.now();
+      const roundSeq = gameState.roundSeq;
+      if (currentView === "host" || currentView === "split4g") {
+        processAnswer(slot, letter, roundSeq, now);
+      } else {
+        const key = `${roundSeq}:${slot}`;
+        if (!gameState.answers[key]) {
+          gameState.answers[key] = { letter, receivedAt: now, elapsedSec: 0, isCorrect: null, delta: 0 };
+          persistOnly();
+          render();
+        }
+        transport?.send({ type: "PLAYER_ANSWER", slot, letter, roundSeq, clientId, ts: now });
+      }
+    };
+
+    window.exportQuestions = function () {
+      const blob = new Blob([JSON.stringify(gameState.questions, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `cervellone-domande-${roomCode}.json`;
+      a.click();
+    };
+
+    window.importQuestions = function (ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            gameState.questions = parsed;
+            broadcastState();
+            render();
+          }
+        } catch { alert("JSON non valido."); }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("toggleSetupBtn").addEventListener("click", () => {
+      hostLiveMode = !hostLiveMode;
+      render();
+    });
+
+    document.getElementById("viewSelect").addEventListener("change", (e) => {
+      currentView = e.target.value;
+      registerPlayerSlot();
+      render();
+    });
+
+    document.getElementById("roomInput").addEventListener("change", (e) => {
+      roomCode = (e.target.value || "CERV42").toUpperCase();
+      gameState = loadState();
+      initTransport();
+      registerPlayerSlot();
+      render();
+    });
+
+    document.getElementById("openPlayerTabBtn").addEventListener("click", () => {
+      const u = new URL(location.href);
+      u.searchParams.set("room", roomCode);
+      u.searchParams.set("role", currentView === "host" ? "player" : "host");
+      if (currentView === "host") u.searchParams.set("slot", "1");
+      window.open(u.toString(), "_blank");
+    });
+
+    function registerPlayerSlot() {
+      if (!currentView.startsWith("player")) return;
+      const slot = Number(currentView.replace("player", ""));
+      transport?.send({ type: "PLAYER_JOIN", slot, clientId });
+    }
+
+    initTransport();
+    registerPlayerSlot();
+    render();
+    setInterval(tickTimer, 100);
+    setInterval(() => {
+      if (currentView.startsWith("player")) {
+        const slot = Number(currentView.replace("player", ""));
+        transport?.send({ type: "PLAYER_HEARTBEAT", slot, clientId });
+      }
+    }, 8000);
+  </script>
+</body>
+</html>
