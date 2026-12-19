@@ -510,22 +510,22 @@
     function handleRemoteMessage(msg) {
       if (!msg || !msg.type) return;
 
-      if (msg.type === "STATE_SYNC" && msg.state) {
-        const incoming = msg.state;
-        const sameRound = gameState.roundSeq === incoming.roundSeq;
-        const mergedAnswers = sameRound
-          ? { ...(incoming.answers || {}), ...(gameState.answers || {}) }
-          : { ...(incoming.answers || {}) };
-        gameState = {
-          ...gameState,
-          ...incoming,
-          answers: mergedAnswers,
-          remainingSec: (sameRound && gameState.timerRunning)
-            ? Math.min(gameState.remainingSec, incoming.remainingSec)
-            : incoming.remainingSec
-        };
-        persistOnly();
-        render();
+if (msg.type === "STATE_SYNC" && msg.state) {
+  const incoming = msg.state;
+  const incomingAnswers = incoming.answers || {};
+  const sameRound = incoming.roundSeq === gameState.roundSeq;
+
+  gameState = {
+    ...gameState,
+    ...incoming,
+    answers: { ...incomingAnswers },
+    remainingSec: (sameRound && gameState.timerRunning)
+      ? Math.min(gameState.remainingSec, incoming.remainingSec)
+      : incoming.remainingSec
+  };
+  persistOnly();
+  render();
+}
       } else if (msg.type === "PLAYER_JOIN" || msg.type === "PLAYER_HEARTBEAT") {
         const p = gameState.players[msg.slot];
         if (p) {
