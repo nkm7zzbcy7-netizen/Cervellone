@@ -268,7 +268,7 @@
       basePoints: 100,
       speedBonusMax: 100,
       wrongPenalty: 25,
-      allowNegative: false,
+      allowNegative: true,
       startTimerOnReveal: true
     };
 
@@ -424,16 +424,18 @@
     function computePoints(params, scoring) {
       const { isCorrect, timedOut, elapsedSec, totalSec, currentScore } = params;
       let delta = 0;
-      if (timedOut) delta = 0;
-      else if (isCorrect) {
-        const safeTotal = Math.max(1, totalSec || DEFAULT_DURATION_SEC);
-        const clamped = Math.max(0, Math.min(safeTotal, elapsedSec));
-        const ratio = (safeTotal - clamped) / safeTotal;
-        delta = scoring.basePoints + Math.round(scoring.speedBonusMax * ratio);
+      if (timedOut) {
+        delta = 0;
+      } else if (isCorrect) {
+        const safeTotal = Math.max(1, Number(totalSec) || DEFAULT_DURATION_SEC);
+        const clamped = Math.max(0, Math.min(safeTotal, Number(elapsedSec) || 0));
+        const speedRatio = (safeTotal - clamped) / safeTotal;
+        const bonus = Math.round((Number(scoring.speedBonusMax) || 0) * speedRatio);
+        delta = (Number(scoring.basePoints) || 0) + bonus;
       } else {
-        delta = -Math.abs(scoring.wrongPenalty);
+        delta = -Math.abs(Number(scoring.wrongPenalty) || 0);
       }
-      const nextScore = scoring.allowNegative ? currentScore + delta : Math.max(0, currentScore + delta);
+      const nextScore = currentScore + delta;
       return { delta, nextScore };
     }
 
@@ -479,6 +481,7 @@
         },
         answers: {},
         lastBreakdown: [],
+        lastSummary: null,
         lastAnswerInfo: ""
       };
     }
@@ -532,6 +535,10 @@
         gameState = {
           ...gameState,
           ...incoming,
+          players: {
+            ...gameState.players,
+            ...(incoming.players || {})
+          },
           answers: { ...incomingAnswers },
           remainingSec: (sameRound && gameState.timerRunning)
             ? Math.min(gameState.remainingSec, incoming.remainingSec)
@@ -577,6 +584,7 @@
       gameState.remainingSec = DEFAULT_DURATION_SEC;
       gameState.answers = {};
       gameState.lastBreakdown = [];
+      gameState.lastSummary = null;
       gameState.lastAnswerInfo = "";
       for (const slot of [1, 2, 3, 4]) {
         if (gameState.players[slot]) gameState.players[slot].score = 0;
@@ -609,6 +617,7 @@
       gameState.remainingSec = gameState.durationSec;
       gameState.startedAt = null;
       gameState.lastBreakdown = [];
+      gameState.lastSummary = null;
       broadcastState();
       render();
     }
@@ -630,18 +639,76 @@
       render();
     }
 
+    function buildRoundSummary(roundSeq) {
+      const q = gameState.questions[gameState.questionIndex];
+      const letters = q ? q.options.map(o => o.letter) : ["A", "B", "C", "D"];
+      const counts = {};
+      const votersByLetter = {};
+      letters.forEach(l => { counts[l] = 0; votersByLetter[l] = []; });
+
+      let totalAnswers = 0;
+      const rows = [];
+
+      for (const slot of [1, 2, 3, 4]) {
+        const p = gameState.players[slot];
+        if (!p || !p.active) continue;
+        const ans = gameState.answers[`${roundSeq}:${slot}`];
+        if (ans) {
+          totalAnswers += 1;
+          if (counts[ans.letter] === undefined) {
+            counts[ans.letter] = 0;
+            votersByLetter[ans.letter] = [];
+          }
+          counts[ans.letter] += 1;
+          votersByLetter[ans.letter].push({ slot, name: p.name, elapsedSec: ans.elapsedSec });
+          rows.push({
+            slot,
+            name: p.name,
+            letter: ans.letter,
+            isCorrect: !!ans.isCorrect,
+            delta: ans.delta,
+            elapsedSec: ans.elapsedSec,
+            timedOut: false
+          });
+        } else {
+          rows.push({
+            slot,
+            name: p.name,
+            letter: "—",
+            isCorrect: false,
+            delta: 0,
+            elapsedSec: null,
+            timedOut: true
+          });
+        }
+      }
+
+      const optionStats = letters.map(letter => {
+        const opt = q?.options.find(o => o.letter === letter);
+        const count = counts[letter] || 0;
+        const pct = totalAnswers > 0 ? Math.round((count / totalAnswers) * 100) : 0;
+        return {
+          letter,
+          text: opt?.text || "",
+          isCorrect: !!opt?.isCorrect,
+          count,
+          pct,
+          voters: votersByLetter[letter] || []
+        };
+      });
+
+      return { totalAnswers, optionStats, rows };
+    }
+
     function closeRound(timedOutSlots = [], returnToSetup = false) {
       gameState.timerRunning = false;
       gameState.phase = "CLOSED";
-      const breakdown = [];
-      for (const slot of [1, 2, 3, 4]) {
-        const key = `${gameState.roundSeq}:${slot}`;
-        const ans = gameState.answers[key];
-        const p = gameState.players[slot];
-        if (ans) breakdown.push({ slot, name: p.name, letter: ans.letter, isCorrect: ans.isCorrect, delta: ans.delta, elapsedSec: ans.elapsedSec });
-        else if (timedOutSlots.includes(slot)) breakdown.push({ slot, name: p.name, letter: "—", isCorrect: false, delta: 0, timeout: true });
-      }
-      gameState.lastBreakdown = breakdown;
+      gameState.optionsRevealed = true;
+
+      const summary = buildRoundSummary(gameState.roundSeq);
+      gameState.lastBreakdown = summary.rows;
+      gameState.lastSummary = summary;
+
       if (returnToSetup) hostLiveMode = false;
       broadcastState();
       render();
@@ -680,14 +747,14 @@
       gameState.lastAnswerInfo = `Slot ${slot} → ${letter} (${calc.delta >= 0 ? "+" : ""}${calc.delta})`;
 
       const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
-      if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) closeRound([]);
+      if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) closeRound([], false);
       else { broadcastState(); render(); }
     }
 
     function manualScore(slot, delta) {
       const p = gameState.players[slot];
       if (!p) return;
-      p.score = gameState.scoring.allowNegative ? p.score + delta : Math.max(0, p.score + delta);
+      p.score = p.score + delta;
       broadcastState();
       render();
     }
@@ -699,7 +766,7 @@
       gameState.remainingSec = rem;
       if (rem <= 0) {
         const missing = [1, 2, 3, 4].filter(s => gameState.players[s].active && !gameState.answers[`${gameState.roundSeq}:${s}`]);
-        closeRound(missing);
+        closeRound(missing, false);
         return;
       }
       const fill = document.getElementById("timerFill");
@@ -736,10 +803,35 @@
               `).join("")}
             </div>
           ` : ""}
+          ${gameState.phase === "CLOSED" && gameState.lastSummary ? `
+            <div class="card" style="margin-top:6px;">
+              <h3>Esito del round (${gameState.lastSummary.totalAnswers} risposte)</h3>
+              <div style="display:grid;gap:8px;margin-bottom:12px;">
+                ${gameState.lastSummary.optionStats.map(st => `
+                  <div style="background:var(--panel-2);border:1px solid ${st.isCorrect ? "var(--ok)" : "var(--border)"};border-radius:10px;padding:10px 12px;">
+                    <div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;">
+                      <span>${st.letter}. ${st.text} ${st.isCorrect ? "✓" : ""}</span>
+                      <span>${st.pct}% (${st.count})</span>
+                    </div>
+                    <div class="muted" style="margin-top:4px;">
+                      ${st.voters.length ? st.voters.map(v => `${v.name} (${v.elapsedSec}s)`).join(", ") : "Nessuno"}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                ${gameState.lastSummary.rows.map(r => `
+                  <span class="pill-status" style="background:${r.timedOut ? "rgba(148,163,184,0.18)" : r.isCorrect ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)"};color:${r.timedOut ? "#cbd5e1" : r.isCorrect ? "#86efac" : "#fca5a5"};">
+                    ${r.name}: ${r.letter} ${r.timedOut ? "(tempo scaduto)" : `(${r.delta >= 0 ? "+" : ""}${r.delta} pt · ${r.elapsedSec}s)`}
+                  </span>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
           <div class="live-bar">
             <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
             <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
-            <button class="warn" onclick="closeRound([], true)" ${!q ? "disabled" : ""}>Chiudi round</button>
+            <button class="warn" onclick="closeRound([], false)" ${!q ? "disabled" : ""}>Chiudi round</button>
             ${gameState.questionIndex + 1 < gameState.questions.length
               ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, true)">Prossima domanda →</button>`
               : `<button class="primary" onclick="backToSetup()">Termina e torna a Regia</button>`
