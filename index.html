@@ -334,75 +334,83 @@
       }
 
       async _init() {
-        const { data: roomRow } = await this.client
-          .from("rooms")
-          .select("state")
-          .eq("code", this.roomCode)
-          .maybeSingle();
+        try {
+          const { data: roomRow } = await this.client
+            .from("rooms")
+            .select("state")
+            .eq("code", this.roomCode)
+            .maybeSingle();
 
-        if (roomRow && roomRow.state && Object.keys(roomRow.state).length) {
-          this.onMessage({ type: "STATE_SYNC", state: roomRow.state });
-        } else if (this.isHost) {
-          await this.client.from("rooms").upsert({
-            code: this.roomCode,
-            state: gameState,
-            updated_at: new Date().toISOString()
-          });
-        }
-
-        this.channel = this.client
-          .channel("cervellone_" + this.roomCode)
-          .on("postgres_changes", {
-            event: "*",
-            schema: "public",
-            table: "rooms",
-            filter: `code=eq.${this.roomCode}`
-          }, (payload) => {
-            const st = payload.new?.state;
-            if (st) this.onMessage({ type: "STATE_SYNC", state: st });
-          })
-          .on("postgres_changes", {
-            event: "INSERT",
-            schema: "public",
-            table: "answers",
-            filter: `room_code=eq.${this.roomCode}`
-          }, (payload) => {
-            const row = payload.new;
-            if (!row) return;
-            this.onMessage({
-              type: "PLAYER_ANSWER",
-              slot: row.slot,
-              letter: row.letter,
-              roundSeq: row.round_seq,
-              clientId: row.client_id,
-              ts: new Date(row.created_at).getTime()
+          if (roomRow && roomRow.state && Object.keys(roomRow.state).length) {
+            this.onMessage({ type: "STATE_SYNC", state: roomRow.state });
+          } else if (this.isHost) {
+            await this.client.from("rooms").upsert({
+              code: this.roomCode,
+              state: gameState,
+              updated_at: new Date().toISOString()
             });
-          })
-          .subscribe();
+          }
+
+          this.channel = this.client
+            .channel("cervellone_" + this.roomCode)
+            .on("postgres_changes", {
+              event: "*",
+              schema: "public",
+              table: "rooms",
+              filter: `code=eq.${this.roomCode}`
+            }, (payload) => {
+              const st = payload.new?.state;
+              if (st) this.onMessage({ type: "STATE_SYNC", state: st });
+            })
+            .on("postgres_changes", {
+              event: "INSERT",
+              schema: "public",
+              table: "answers",
+              filter: `room_code=eq.${this.roomCode}`
+            }, (payload) => {
+              const row = payload.new;
+              if (!row) return;
+              this.onMessage({
+                type: "PLAYER_ANSWER",
+                slot: row.slot,
+                letter: row.letter,
+                roundSeq: row.round_seq,
+                clientId: row.client_id,
+                ts: new Date(row.created_at).getTime()
+              });
+            })
+            .subscribe();
+        } catch (err) {
+          console.error("Supabase init error:", err);
+        }
       }
 
       async send(msg) {
-        if (msg.type === "STATE_SYNC" && this.isHost) {
-          await this.client.from("rooms").upsert({
-            code: this.roomCode,
-            state: msg.state,
-            updated_at: new Date().toISOString()
-          });
-        } else if (msg.type === "PLAYER_ANSWER") {
-          await this.client.from("answers").upsert({
-            room_code: this.roomCode,
-            round_seq: msg.roundSeq,
-            slot: msg.slot,
-            letter: msg.letter,
-            client_id: msg.clientId
-          }, { onConflict: "room_code,round_seq,slot", ignoreDuplicates: true });
-        } else if (msg.type === "PLAYER_JOIN" || msg.type === "PLAYER_HEARTBEAT") {
-          await this.client.from("players").upsert({
-            room_code: this.roomCode,
-            slot: msg.slot,
-            client_id: msg.clientId,
-            last_seen: new Date().toISOString()
-          }, { onConflict: "room_code,slot" });
+        try {
+          if (msg.type === "STATE_SYNC" && this.isHost) {
+            await this.client.from("rooms").upsert({
+              code: this.roomCode,
+              state: msg.state,
+              updated_at: new Date().toISOString()
+            });
+          } else if (msg.type === "PLAYER_ANSWER") {
+            await this.client.from("answers").upsert({
+              room_code: this.roomCode,
+              round_seq: msg.roundSeq,
+              slot: msg.slot,
+              letter: msg.letter,
+              client_id: msg.clientId
+            }, { onConflict: "room_code,round_seq,slot", ignoreDuplicates: true });
+          } else if (msg.type === "PLAYER_JOIN" || msg.type === "PLAYER_HEARTBEAT") {
+            await this.client.from("players").upsert({
+              room_code: this.roomCode,
+              slot: msg.slot,
+              client_id: msg.clientId,
+              last_seen: new Date().toISOString()
+            }, { onConflict: "room_code,slot" });
+          }
+        } catch (err) {
+          console.error("Supabase send error:", err);
         }
       }
 
@@ -499,33 +507,38 @@
     function initTransport() {
       if (transport) transport.close();
       const sb = getSupabaseConfig();
-      if (sb.url && sb.anonKey && window.supabase) {
-        transport = new SupabaseTransport(roomCode, sb, currentView === "host", handleRemoteMessage);
-      } else {
+      try {
+        if (sb.url && sb.anonKey && window.supabase) {
+          transport = new SupabaseTransport(roomCode, sb, currentView === "host", handleRemoteMessage);
+        } else {
+          transport = new LocalTransport(roomCode, handleRemoteMessage);
+        }
+      } catch (err) {
+        console.error("Transport fallback to LOCAL:", err);
         transport = new LocalTransport(roomCode, handleRemoteMessage);
       }
-      document.getElementById("netBadge").textContent = transport.kind;
+      const badge = document.getElementById("netBadge");
+      if (badge) badge.textContent = transport.kind;
     }
 
     function handleRemoteMessage(msg) {
       if (!msg || !msg.type) return;
 
-if (msg.type === "STATE_SYNC" && msg.state) {
-  const incoming = msg.state;
-  const incomingAnswers = incoming.answers || {};
-  const sameRound = incoming.roundSeq === gameState.roundSeq;
+      if (msg.type === "STATE_SYNC" && msg.state) {
+        const incoming = msg.state;
+        const incomingAnswers = incoming.answers || {};
+        const sameRound = incoming.roundSeq === gameState.roundSeq;
 
-  gameState = {
-    ...gameState,
-    ...incoming,
-    answers: { ...incomingAnswers },
-    remainingSec: (sameRound && gameState.timerRunning)
-      ? Math.min(gameState.remainingSec, incoming.remainingSec)
-      : incoming.remainingSec
-  };
-  persistOnly();
-  render();
-}
+        gameState = {
+          ...gameState,
+          ...incoming,
+          answers: { ...incomingAnswers },
+          remainingSec: (sameRound && gameState.timerRunning)
+            ? Math.min(gameState.remainingSec, incoming.remainingSec)
+            : incoming.remainingSec
+        };
+        persistOnly();
+        render();
       } else if (msg.type === "PLAYER_JOIN" || msg.type === "PLAYER_HEARTBEAT") {
         const p = gameState.players[msg.slot];
         if (p) {
@@ -567,6 +580,11 @@ if (msg.type === "STATE_SYNC" && msg.state) {
       gameState.lastAnswerInfo = "";
       for (const slot of [1, 2, 3, 4]) {
         if (gameState.players[slot]) gameState.players[slot].score = 0;
+      }
+
+      try { localStorage.removeItem(stateKey()); } catch {}
+      if (transport && transport.kind === "SUPABASE" && transport.client) {
+        transport.client.from("answers").delete().eq("room_code", roomCode).then(() => {});
       }
 
       if (gameState.questions.length > 0) {
@@ -624,9 +642,7 @@ if (msg.type === "STATE_SYNC" && msg.state) {
         else if (timedOutSlots.includes(slot)) breakdown.push({ slot, name: p.name, letter: "—", isCorrect: false, delta: 0, timeout: true });
       }
       gameState.lastBreakdown = breakdown;
-      if (returnToSetup) {
-        hostLiveMode = false;
-      }
+      if (returnToSetup) hostLiveMode = false;
       broadcastState();
       render();
     }
@@ -851,7 +867,7 @@ if (msg.type === "STATE_SYNC" && msg.state) {
       const p = gameState.players[slot];
       const q = getCurrentQuestion();
       const key = `${gameState.roundSeq}:${slot}`;
-      const myAns = gameState.answers[key];
+      const myAns = gameState.answers?.[key] || null;
       const canAnswer = !!(q && gameState.optionsRevealed && gameState.timerRunning && !myAns);
       const letters = q ? q.options.map(o => o.letter) : ["A", "B", "C", "D"];
 
