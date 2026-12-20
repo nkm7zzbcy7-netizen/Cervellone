@@ -901,6 +901,7 @@ index.html
         lastSummary: null,
         lastAnswerInfo: "",
         leaderboardRevealCount: 0,
+        showScoresToPlayers: false,
         stateUpdatedAt: Date.now()
       };
     }
@@ -1060,6 +1061,7 @@ index.html
       gameState.lastSummary = null;
       gameState.lastAnswerInfo = "";
       gameState.leaderboardRevealCount = 0;
+      gameState.showScoresToPlayers = false;
 
       if (transport && transport.kind === "SUPABASE" && transport.client) {
         transport.client.from("answers").delete().eq("room_code", roomCode).then(() => {});
@@ -1220,6 +1222,7 @@ index.html
     function openLeaderboard() {
       gameState.timerRunning = false;
       hostMode = "LEADERBOARD";
+      gameState.showScoresToPlayers = true;
       gameState.leaderboardRevealCount = 1;
       lastLbRenderedCount = 0;
       broadcastState();
@@ -1668,6 +1671,9 @@ index.html
               </div>
             </div>
             <div class="controls-row">
+              <button class="${gameState.showScoresToPlayers ? "ok" : ""}" onclick="togglePlayerScoresVisibility()">
+                ${gameState.showScoresToPlayers ? "Nascondi punti ai giocatori" : "Mostra punti ai giocatori"}
+              </button>
               <button class="warn" onclick="openLeaderboard()">Mostra classifica</button>
               <button class="primary" onclick="startGameLive()">▶ Avvia gioco</button>
             </div>
@@ -1819,14 +1825,15 @@ index.html
       const roundClosed = gameState.phase === "CLOSED";
       const correctLetters = q ? q.options.filter(o => o.isCorrect).map(o => o.letter) : [];
 
+      const showScores = !!gameState.showScoresToPlayers;
       let feedbackHtml = "";
       if (roundClosed && q) {
         if (!myAns) {
           feedbackHtml = `<div class="player-feedback timeout">Tempo scaduto · Corretta: ${correctLetters.join(", ")}</div>`;
         } else if (myAns.isCorrect) {
-          feedbackHtml = `<div class="player-feedback ok">Corretta! +${myAns.delta} pt (${myAns.elapsedSec}s)</div>`;
+          feedbackHtml = `<div class="player-feedback ok">Corretta! (${myAns.elapsedSec}s)</div>`;
         } else {
-          feedbackHtml = `<div class="player-feedback bad">Errata (${myAns.delta} pt) · Corretta: ${correctLetters.join(", ")}</div>`;
+          feedbackHtml = `<div class="player-feedback bad">Risposta errata</div>`;
         }
       }
 
@@ -1837,7 +1844,10 @@ index.html
               <div style="font-weight:800;">${escapeHtml(p.name)}</div>
               <div class="muted">${gameState.phase === "OPTIONS_REVEALED" && gameState.timerRunning ? `Timer: ${Number(gameState.remainingSec).toFixed(0)}s` : gameState.phase}</div>
             </div>
-            <div style="font-size:24px;font-weight:900;color:var(--accent);">${p.score} pt</div>
+            ${showScores
+              ? `<div style="font-size:24px;font-weight:900;color:var(--accent);">${p.score} pt</div>`
+              : `<div class="muted" style="font-weight:700;">Punti nascosti</div>`
+            }
           </div>
           ${feedbackHtml}
           <div class="letters-stack">
@@ -1963,6 +1973,11 @@ index.html
     window.backToSetup = backToSetup;
     window.openQuestion = openQuestion;
     window.openLeaderboard = openLeaderboard;
+    window.togglePlayerScoresVisibility = function () {
+      gameState.showScoresToPlayers = !gameState.showScoresToPlayers;
+      broadcastState();
+      render();
+    };
     window.revealNextRank = revealNextRank;
     window.revealAllRanks = revealAllRanks;
     window.manualScore = manualScore;
