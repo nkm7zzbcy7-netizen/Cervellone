@@ -1,4 +1,4 @@
-cervellone-v19.html
+cervellone-v20.html
 100%
 <!DOCTYPE html>
 <html lang="it">
@@ -1796,23 +1796,6 @@ cervellone-v19.html
     }
 
     function renderQrCode() {
-      const el = document.getElementById("qrBox_site");
-      if (el) {
-        el.innerHTML = "";
-        const base = location.href.split("?")[0];
-        const url = `${base}?room=${encodeURIComponent(roomCode)}`;
-        if (window.QRCode) {
-          new QRCode(el, {
-            text: url,
-            width: 148,
-            height: 148,
-            colorDark: "#0b0f19",
-            colorLight: "#ffffff"
-          });
-        } else {
-          el.textContent = "QR";
-        }
-      }
       for (const slot of getPlayerSlots()) {
         const box = document.getElementById(`qrBox_player_${slot}`);
         if (!box) continue;
@@ -1854,17 +1837,6 @@ cervellone-v19.html
               <button class="warn" onclick="openLeaderboard()">Mostra classifica</button>
               <button class="primary" onclick="startGameLive()">▶ Avvia gioco</button>
             </div>
-          </div>
-
-          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
-            <div>
-              <h3 style="margin:0 0 4px;">QR Code Accesso Stanza</h3>
-              <div class="muted">Un solo QR per aprire il sito sulla stanza <strong>${escapeHtml(roomCode)}</strong>.</div>
-              <div style="margin-top:8px;">
-                <a href="${base}?room=${encodeURIComponent(roomCode)}" target="_blank" style="color:var(--accent);font-size:13px;text-decoration:none;">${escapeHtml(base)}?room=${escapeHtml(roomCode)}</a>
-              </div>
-            </div>
-            <div class="qr-box" id="qrBox_site" style="min-width:164px;min-height:164px;"></div>
           </div>
 
           <div class="card">
@@ -2551,4 +2523,4 @@ cervellone-v19.html
   </script>
 </body>
 </html>
-Visualizzazione di cervellone-v19.html.
+Visualizzazione di cervellone-v20.html.
