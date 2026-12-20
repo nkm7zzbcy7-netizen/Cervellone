@@ -1,3 +1,5 @@
+index.html
+100%
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -5,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Il Cervellone — WebApp</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg: #0b0f19;
@@ -368,6 +371,35 @@
       padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);
     }
 
+    /* QR GRID */
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) { .qr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .qr-tile {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      min-height: 116px;
+      min-width: 116px;
+    }
+
     /* CLASSIFICA PROGRESSIVA */
     .leaderboard-stage {
       width: 100%;
@@ -446,6 +478,9 @@
       justify-content: flex-end;
       margin-top: 20px;
     }
+    .field-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .field-stack label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+    .err-msg { color: #fca5a5; font-size: 13px; font-weight: 700; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -461,13 +496,14 @@
       <label class="muted">Stanza <input id="roomInput" value="CERV42" style="width:92px" /></label>
       <select id="viewSelect">
         <option value="host">Presentatore</option>
-        <option value="player1">Giocatore 1</option>
-        <option value="player2">Giocatore 2</option>
-        <option value="player3">Giocatore 3</option>
-        <option value="player4">Giocatore 4</option>
+        <option value="player1">Squadra 1</option>
+        <option value="player2">Squadra 2</option>
+        <option value="player3">Squadra 3</option>
+        <option value="player4">Squadra 4</option>
         <option value="split4g">Split 4 Giocatori</option>
       </select>
       <button id="toggleSetupBtn" style="display:none;">Editor / Regia</button>
+      <button id="lockRegiaBtn" style="display:none;" onclick="logoutRegia()">Blocca Regia</button>
       <button id="openPlayerTabBtn">↗ Nuova scheda</button>
     </div>
   </header>
@@ -479,6 +515,11 @@
     const DEFAULT_SUPABASE = {
       url: "https://tgojfztklaiswogmlpht.supabase.co",
       anonKey: "sb_publishable_3g3pByDg0N2x0mmw1Y3Mrg_F0Do9yLK"
+    };
+
+    const DEFAULT_AUTH = {
+      user: "regia",
+      pass: "cervellone2026"
     };
 
     const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -553,6 +594,59 @@
       if (role === "player" && ["1", "2", "3", "4"].includes(slot)) view = "player" + slot;
       if (role === "split4g") view = "split4g";
       return { view, room: (room || "CERV42").toUpperCase() };
+    }
+
+    const authConfigKey = () => "cervellone_regia_auth";
+    const sessionAuthKey = () => "cervellone_regia_logged_in";
+
+    function getAuthConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(authConfigKey()) || "{}");
+        return {
+          user: (saved.user || DEFAULT_AUTH.user).trim(),
+          pass: (saved.pass || DEFAULT_AUTH.pass).trim()
+        };
+      } catch {
+        return { ...DEFAULT_AUTH };
+      }
+    }
+
+    function isRegiaAuthenticated() {
+      return sessionStorage.getItem(sessionAuthKey()) === "1";
+    }
+
+    let loginErrorMsg = "";
+
+    function handleRegiaLogin(ev) {
+      ev.preventDefault();
+      const u = (document.getElementById("loginUserInput")?.value || "").trim();
+      const p = (document.getElementById("loginPassInput")?.value || "").trim();
+      const cfg = getAuthConfig();
+      if (u === cfg.user && p === cfg.pass) {
+        sessionStorage.setItem(sessionAuthKey(), "1");
+        loginErrorMsg = "";
+        render();
+      } else {
+        loginErrorMsg = "Username o password non validi.";
+        render();
+      }
+    }
+
+    function logoutRegia() {
+      sessionStorage.removeItem(sessionAuthKey());
+      hostMode = "SETUP";
+      render();
+    }
+
+    function saveAuthCredentials() {
+      const u = (document.getElementById("authUserInput")?.value || "").trim();
+      const p = (document.getElementById("authPassInput")?.value || "").trim();
+      if (!u || !p) {
+        alert("Inserisci sia username che password.");
+        return;
+      }
+      localStorage.setItem(authConfigKey(), JSON.stringify({ user: u, pass: p }));
+      alert("Credenziali Regia aggiornate.");
     }
 
     class LocalTransport {
@@ -828,7 +922,6 @@
 
       if (msg.type === "STATE_SYNC" && msg.state) {
         const incoming = msg.state;
-        // Ignora l'eco del proprio STATE_SYNC sull'Host per evitare flash/doppi render
         if (currentView === "host" && incoming.stateUpdatedAt && incoming.stateUpdatedAt === lastHostBroadcastAt) {
           return;
         }
@@ -944,7 +1037,6 @@
     }
 
     function openCloseRoundModal() {
-      // Ferma subito il timer quando si preme Chiudi round
       timerWasRunningBeforeModal = gameState.timerRunning;
       if (gameState.timerRunning) {
         const elapsed = (Date.now() - (gameState.startedAt || Date.now())) / 1000;
@@ -958,7 +1050,6 @@
 
     function cancelCloseRoundModal() {
       activeModal = null;
-      // Riprende il timer dal tempo residuo se prima stava scorrendo
       if (timerWasRunningBeforeModal && gameState.phase === "OPTIONS_REVEALED" && gameState.remainingSec > 0) {
         gameState.timerRunning = true;
         gameState.startedAt = Date.now() - ((gameState.durationSec - gameState.remainingSec) * 1000);
@@ -1138,6 +1229,7 @@
       if (!p) return;
       p.name = (newName || "").trim() || `Squadra ${slot}`;
       broadcastState();
+      render();
     }
 
     function confirmResetPoints() {
@@ -1242,6 +1334,29 @@
       }
     }
 
+    function renderRegiaLoginScreen() {
+      return `
+        <div class="modal-backdrop" style="position:static;background:transparent;backdrop-filter:none;min-height:calc(100dvh - 58px);">
+          <form class="modal-box" onsubmit="handleRegiaLogin(event)">
+            <h3>Accesso Regia / Presentatore</h3>
+            <p class="muted">Inserisci username e password per accedere alla regia e alle librerie.</p>
+            <div class="field-stack">
+              <label>Username
+                <input id="loginUserInput" type="text" autocomplete="username" placeholder="regia" required />
+              </label>
+              <label>Password
+                <input id="loginPassInput" type="password" autocomplete="current-password" placeholder="••••••••" required />
+              </label>
+            </div>
+            ${loginErrorMsg ? `<div class="err-msg">${escapeHtml(loginErrorMsg)}</div>` : ""}
+            <div class="modal-actions">
+              <button type="submit" class="primary">Entra in Regia</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
     function getLeaderboardSortedData() {
       const sortedAsc = [1, 2, 3, 4]
         .map(s => gameState.players[s])
@@ -1293,7 +1408,6 @@
       if (counter) {
         counter.innerHTML = `Posizioni rivelate: <strong>${shownCount} / ${total}</strong> (dal punteggio più basso al 1° posto)`;
       }
-      // Aggiunge solo le righe nuove in cima senza ri-animare quelle già presenti
       for (let i = lastLbRenderedCount; i < shownCount; i++) {
         const p = sortedAsc[i];
         const rank = total - i;
@@ -1413,23 +1527,44 @@
 
           <div class="live-bar">
             <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
-            ${gameState.phase !== "CLOSED" ? `
-              <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
-              <button class="warn" onclick="openCloseRoundModal()" ${!q ? "disabled" : ""}>Chiudi round</button>
-            ` : `
+            <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
+            <button class="warn" onclick="openCloseRoundModal()" ${!q || gameState.phase === "CLOSED" ? "disabled" : ""}>Chiudi round</button>
+            ${gameState.phase === "CLOSED" ? `
               <button class="ok" onclick="openRoundResultScreen()">Vedi più veloce & punti →</button>
               ${!isLast
                 ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')">Prossima domanda →</button>`
                 : `<button class="primary" onclick="openLeaderboard()">Mostra classifica finale</button>`
               }
-            `}
+            ` : ""}
           </div>
         </div>
       `;
     }
 
+    function renderQrCodes() {
+      const base = location.href.split("?")[0];
+      for (const s of [1, 2, 3, 4]) {
+        const el = document.getElementById(`qrBox_${s}`);
+        if (!el) continue;
+        el.innerHTML = "";
+        const url = `${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}`;
+        if (window.QRCode) {
+          new QRCode(el, {
+            text: url,
+            width: 100,
+            height: 100,
+            colorDark: "#0b0f19",
+            colorLight: "#ffffff"
+          });
+        } else {
+          el.textContent = "QR";
+        }
+      }
+    }
+
     function renderHostSetup() {
       const sb = getSupabaseConfig();
+      const auth = getAuthConfig();
       const bank = getActiveBank();
       const base = location.href.split("?")[0];
       return `
@@ -1437,14 +1572,31 @@
           <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div>
               <h2 style="margin:0;">Regia & Preparazione</h2>
-              <div class="muted">Link rapidi giocatori (stanza <strong>${escapeHtml(roomCode)}</strong>):</div>
+              <div class="muted">Link rapidi squadre (stanza <strong>${escapeHtml(roomCode)}</strong>):</div>
               <div class="links-box">
-                ${[1, 2, 3, 4].map(s => `<a href="${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}" target="_blank">Giocatore ${s}</a>`).join("")}
+                ${[1, 2, 3, 4].map(s => `<a href="${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}" target="_blank">${escapeHtml(gameState.players[s].name)}</a>`).join("")}
               </div>
             </div>
             <div class="controls-row">
               <button class="warn" onclick="openLeaderboard()">Mostra classifica</button>
               <button class="primary" onclick="startGameLive()">▶ Avvia gioco</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 4px;">Accesso Squadre con QR Code</h3>
+            <div class="muted">Ogni squadra può inquadrare il proprio QR per aprire direttamente la propria schermata di risposta.</div>
+            <div class="qr-grid">
+              ${[1, 2, 3, 4].map(s => {
+                const url = `${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}`;
+                return `
+                  <div class="qr-tile">
+                    <div style="font-weight:800;">${escapeHtml(gameState.players[s].name)}</div>
+                    <div class="qr-box" id="qrBox_${s}"></div>
+                    <a href="${url}" target="_blank" style="color:var(--accent);font-size:12px;text-decoration:none;">Apri link</a>
+                  </div>
+                `;
+              }).join("")}
             </div>
           </div>
 
@@ -1491,7 +1643,7 @@
                       <option value="${escapeHtml(b.id)}" ${b.id === bank.id ? "selected" : ""}>${escapeHtml(b.name)} (${b.questions.length})</option>
                     `).join("")}
                   </select>
-                  <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome presentatore" style="width:190px;" onchange="renameActiveBank(this.value)" />
+                  <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome presentatore" style="width:190px;" oninput="syncBankNameLive(this.value)" onchange="renameActiveBank(this.value)" />
                   <button class="ok" onclick="createNewBank()">+ Aggiungi presentatore</button>
                   <button class="bad" onclick="requestDeleteActiveBank()" ${gameState.questionBanks.length <= 1 ? "disabled" : ""}>Rimuovi</button>
                 </div>
@@ -1549,6 +1701,15 @@
                   </label>
                 </div>
                 <button onclick="saveScoring()">Salva regole</button>
+              </div>
+
+              <div class="card">
+                <h3>Credenziali Regia</h3>
+                <div class="form-row">
+                  <input id="authUserInput" placeholder="Username Regia" value="${escapeHtml(auth.user)}" />
+                  <input id="authPassInput" type="password" placeholder="Password Regia" value="${escapeHtml(auth.pass)}" />
+                </div>
+                <button onclick="saveAuthCredentials()">Salva credenziali</button>
               </div>
 
               <div class="card">
@@ -1618,22 +1779,44 @@
       `;
     }
 
+    function syncViewSelectLabels() {
+      const sel = document.getElementById("viewSelect");
+      if (!sel) return;
+      for (const s of [1, 2, 3, 4]) {
+        const opt = sel.querySelector(`option[value="player${s}"]`);
+        if (opt) opt.textContent = gameState.players[s]?.name || `Squadra ${s}`;
+      }
+    }
+
     function render() {
+      syncViewSelectLabels();
       document.getElementById("viewSelect").value = currentView;
       document.getElementById("roomInput").value = roomCode;
       document.getElementById("roleBadge").textContent = currentView.toUpperCase();
       document.getElementById("lastAnsBadge").textContent = gameState.lastAnswerInfo ? `· ${gameState.lastAnswerInfo}` : "";
 
+      const isHostAuthed = currentView === "host" && isRegiaAuthenticated();
       const setupBtn = document.getElementById("toggleSetupBtn");
-      setupBtn.style.display = currentView === "host" && hostMode !== "SETUP" ? "inline-block" : "none";
+      setupBtn.style.display = isHostAuthed && hostMode !== "SETUP" ? "inline-block" : "none";
       setupBtn.textContent = "Editor / Regia";
+
+      const lockBtn = document.getElementById("lockRegiaBtn");
+      lockBtn.style.display = isHostAuthed ? "inline-block" : "none";
 
       const root = document.getElementById("appRoot");
       if (currentView === "host") {
-        if (hostMode === "LIVE") root.innerHTML = renderHostLive();
-        else if (hostMode === "ROUND_RESULT") root.innerHTML = renderRoundResultScreen();
-        else if (hostMode === "LEADERBOARD") root.innerHTML = buildLeaderboardHtml();
-        else root.innerHTML = renderHostSetup();
+        if (!isRegiaAuthenticated()) {
+          root.innerHTML = renderRegiaLoginScreen();
+        } else if (hostMode === "LIVE") {
+          root.innerHTML = renderHostLive();
+        } else if (hostMode === "ROUND_RESULT") {
+          root.innerHTML = renderRoundResultScreen();
+        } else if (hostMode === "LEADERBOARD") {
+          root.innerHTML = buildLeaderboardHtml();
+        } else {
+          root.innerHTML = renderHostSetup();
+          renderQrCodes();
+        }
       } else if (currentView === "split4g") {
         root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
       } else {
@@ -1641,6 +1824,10 @@
       }
       renderModals();
     }
+
+    window.handleRegiaLogin = handleRegiaLogin;
+    window.logoutRegia = logoutRegia;
+    window.saveAuthCredentials = saveAuthCredentials;
 
     window.saveSupabaseConfig = function () {
       const url = document.getElementById("sbUrlInput").value.trim();
@@ -1656,6 +1843,15 @@
       gameState.questionIndex = -1;
       broadcastState();
       render();
+    };
+    window.syncBankNameLive = function (name) {
+      const bank = getActiveBank();
+      const clean = (name || "").trim() || bank.name;
+      const sel = document.getElementById("bankSelect");
+      if (sel) {
+        const opt = sel.querySelector(`option[value="${bank.id}"]`);
+        if (opt) opt.textContent = `${clean} (${bank.questions.length})`;
+      }
     };
     window.renameActiveBank = function (name) {
       const bank = getActiveBank();
@@ -1813,3 +2009,4 @@
   </script>
 </body>
 </html>
+Visualizzazione di index.html.
