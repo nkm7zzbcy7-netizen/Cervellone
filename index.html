@@ -1,4 +1,4 @@
-index-v6.html
+cervellone-v8.html
 100%
 <!DOCTYPE html>
 <html lang="it">
@@ -935,6 +935,45 @@ index-v6.html
     let transport = null;
     let lastBroadcastTick = 0;
 
+    function getPlayerSlots() {
+      const keys = Object.keys(gameState.players || {})
+        .map(Number)
+        .filter(n => Number.isFinite(n) && n > 0)
+        .sort((a, b) => a - b);
+      return keys.length ? keys : [1, 2, 3, 4];
+    }
+
+    function getActivePlayerSlots() {
+      return getPlayerSlots().filter(s => gameState.players[s] && gameState.players[s].active !== false);
+    }
+
+    function addPlayerSlot() {
+      const slots = getPlayerSlots();
+      const nextSlot = slots.length ? Math.max(...slots) + 1 : 1;
+      gameState.players[nextSlot] = {
+        slot: nextSlot,
+        name: `Squadra ${nextSlot}`,
+        score: 0,
+        clientId: null,
+        lastSeen: 0,
+        active: true
+      };
+      broadcastState();
+      render();
+    }
+
+    function removePlayerSlot(slot) {
+      const slots = getPlayerSlots();
+      if (slots.length <= 1) {
+        alert("Devi mantenere almeno un giocatore / squadra.");
+        return;
+      }
+      if (!confirm(`Rimuovere ${gameState.players[slot]?.name || ("Squadra " + slot)}?`)) return;
+      delete gameState.players[slot];
+      broadcastState();
+      render();
+    }
+
     function getActiveBank() {
       let bank = gameState.questionBanks.find(b => b.id === gameState.activeBankId);
       if (!bank) {
@@ -1140,7 +1179,7 @@ index-v6.html
       let totalAnswers = 0;
       const rows = [];
 
-      for (const slot of [1, 2, 3, 4]) {
+      for (const slot of getPlayerSlots()) {
         const p = gameState.players[slot];
         if (!p || !p.active) continue;
         const ans = gameState.answers[`${roundSeq}:${slot}`];
@@ -1231,7 +1270,7 @@ index-v6.html
     }
 
     function revealNextRank() {
-      const total = [1, 2, 3, 4].filter(s => gameState.players[s].active).length || 4;
+      const total = getActivePlayerSlots().length || 1;
       gameState.leaderboardRevealCount = Math.min(total, (gameState.leaderboardRevealCount || 0) + 1);
       broadcastState();
       updateLeaderboardIncremental();
@@ -1286,7 +1325,7 @@ index-v6.html
       };
       gameState.lastAnswerInfo = `${p.name} → ${letter} (${calc.delta >= 0 ? "+" : ""}${calc.delta} · ${elapsedSec.toFixed(1)}s)`;
 
-      const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
+      const activeSlots = getActivePlayerSlots();
       if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) {
         closeRound();
       } else {
@@ -1312,7 +1351,7 @@ index-v6.html
     }
 
     function confirmResetPoints() {
-      for (const slot of [1, 2, 3, 4]) {
+      for (const slot of getPlayerSlots()) {
         if (gameState.players[slot]) gameState.players[slot].score = 0;
       }
       activeModal = null;
@@ -1434,9 +1473,9 @@ index-v6.html
     }
 
     function getLeaderboardSortedData() {
-      const sortedAsc = [1, 2, 3, 4]
+      const sortedAsc = getActivePlayerSlots()
         .map(s => gameState.players[s])
-        .filter(p => p && p.active)
+        .filter(p => p && p.active !== false)
         .sort((a, b) => a.score - b.score);
       const total = sortedAsc.length;
       const shownCount = Math.max(0, Math.min(total, gameState.leaderboardRevealCount || 0));
@@ -1671,7 +1710,7 @@ index-v6.html
               <h2 style="margin:0;">Regia & Preparazione</h2>
               <div class="muted">Link rapidi squadre (stanza <strong>${escapeHtml(roomCode)}</strong>):</div>
               <div class="links-box">
-                ${[1, 2, 3, 4].map(s => `<a href="${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}" target="_blank">${escapeHtml(gameState.players[s].name)}</a>`).join("")}
+                ${getPlayerSlots().map(s => `<a href="${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}" target="_blank">${escapeHtml(gameState.players[s].name)}</a>`).join("")}
               </div>
             </div>
             <div class="controls-row">
@@ -1697,10 +1736,13 @@ index-v6.html
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
               <h3 style="margin:0;">Squadre & Punteggi</h3>
-              <button class="bad" onclick="activeModal='RESET_POINTS';render();">Resetta punti</button>
+              <div class="controls-row">
+                <button class="ok" onclick="addPlayerSlot()">+ Aggiungi giocatore</button>
+                <button class="bad" onclick="activeModal='RESET_POINTS';render();">Resetta punti</button>
+              </div>
             </div>
             <div class="players-grid-top">
-              ${[1, 2, 3, 4].map(slot => {
+              ${getPlayerSlots().map(slot => {
                 const p = gameState.players[slot];
                 const online = Date.now() - p.lastSeen < 25000 && !!p.clientId;
                 const ans = gameState.answers[`${gameState.roundSeq}:${slot}`];
@@ -1720,6 +1762,7 @@ index-v6.html
                       <label class="muted" style="font-size:12px;">
                         <input type="checkbox" ${p.active ? "checked" : ""} onchange="toggleSlotActive(${slot}, this.checked)" /> Attivo
                       </label>
+                      <button class="bad" style="padding:4px 8px;font-size:12px;" onclick="removePlayerSlot(${slot})" ${getPlayerSlots().length <= 1 ? "disabled" : ""}>Rimuovi</button>
                     </div>
                   </div>
                 `;
@@ -1871,9 +1914,15 @@ index-v6.html
     function syncViewSelectLabels() {
       const sel = document.getElementById("viewSelect");
       if (!sel) return;
-      for (const s of [1, 2, 3, 4]) {
-        const opt = sel.querySelector(`option[value="player${s}"]`);
-        if (opt) opt.textContent = gameState.players[s]?.name || `Squadra ${s}`;
+      const slots = getPlayerSlots();
+      const existingOpts = [...sel.querySelectorAll('option[value^="player"]')];
+      existingOpts.forEach(o => o.remove());
+      const splitOpt = sel.querySelector('option[value="split4g"]');
+      for (const s of slots) {
+        const opt = document.createElement('option');
+        opt.value = `player${s}`;
+        opt.textContent = gameState.players[s]?.name || `Squadra ${s}`;
+        sel.insertBefore(opt, splitOpt);
       }
     }
 
@@ -1908,7 +1957,7 @@ index-v6.html
           renderQrCode();
         }
       } else if (currentView === "split4g") {
-        root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
+        root.innerHTML = `<div class="split-4g">${getPlayerSlots().map(renderPlayer).join("")}</div>`;
       } else {
         root.innerHTML = renderPlayer(Number(currentView.replace("player", "")));
       }
@@ -1980,6 +2029,8 @@ index-v6.html
     window.manualScore = manualScore;
     window.renamePlayer = renamePlayer;
     window.confirmResetPoints = confirmResetPoints;
+    window.addPlayerSlot = addPlayerSlot;
+    window.removePlayerSlot = removePlayerSlot;
 
     window.addQuestionFromForm = function () {
       const text = document.getElementById("newQText").value.trim();
@@ -2113,4 +2164,4 @@ index-v6.html
   </script>
 </body>
 </html>
-Visualizzazione di index-v6.html.
+Visualizzazione di cervellone-v8.html.
