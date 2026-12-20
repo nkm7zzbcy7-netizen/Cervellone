@@ -78,8 +78,8 @@
     button.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
     button.bad { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
 
-    .container { max-width: 1240px; margin: 0 auto; padding: 16px; }
-    .grid-host { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    .grid-host { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
     @media (max-width: 980px) { .grid-host { grid-template-columns: 1fr; } }
 
     .card {
@@ -92,56 +92,103 @@
     .card h2, .card h3 { margin: 0 0 10px; font-size: 16px; }
     .muted { color: var(--muted); font-size: 13px; }
 
+    /* MODALITA' PRESENTATORE A TUTTO SCHERMO PER TV */
     .live-stage {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 28px 18px 40px;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 20px 28px 28px;
       display: flex;
       flex-direction: column;
       gap: 18px;
-      min-height: calc(100dvh - 60px);
-      justify-content: center;
+      min-height: calc(100dvh - 58px);
+      justify-content: space-between;
     }
-    .live-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .live-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 18px;
+    }
     .live-question {
-      font-size: clamp(24px, 3.6vw, 40px);
-      font-weight: 850;
-      line-height: 1.25;
-      padding: 28px;
-      border-radius: 18px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-    }
-    .live-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .live-opt {
-      padding: 18px 20px;
-      border-radius: 16px;
+      font-size: clamp(30px, 4.4vw, 56px);
+      font-weight: 900;
+      line-height: 1.18;
+      padding: 32px 36px;
+      border-radius: 22px;
       background: var(--panel);
       border: 2px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 14px;
-      font-size: clamp(18px, 2.2vw, 24px);
-      font-weight: 700;
+      justify-content: center;
+      text-align: center;
+      min-height: 22vh;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
     }
-    .live-opt.correct { border-color: var(--ok); background: rgba(34, 197, 94, 0.16); }
-    .live-opt.wrong { border-color: var(--bad); background: rgba(239, 68, 68, 0.12); opacity: 0.75; }
+    .live-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      flex: 1;
+    }
+    .live-opt {
+      padding: 24px 28px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 3px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: clamp(22px, 2.8vw, 34px);
+      font-weight: 800;
+      min-height: 120px;
+      line-height: 1.2;
+    }
+    .live-opt.correct {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.22);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+    }
+    .live-opt.wrong {
+      border-color: var(--bad);
+      background: rgba(239, 68, 68, 0.14);
+      opacity: 0.72;
+    }
     .opt-letter {
-      width: 40px; height: 40px; border-radius: 10px;
-      display: grid; place-items: center; font-weight: 900;
-      background: rgba(56, 189, 248, 0.18); color: var(--accent);
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 900;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
       flex-shrink: 0;
     }
-    .live-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
+    .live-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+    .live-bar button {
+      font-size: 16px;
+      padding: 12px 18px;
+    }
 
     .timer-bar {
-      height: 10px;
+      height: 16px;
       border-radius: 999px;
       background: #0f172a;
       overflow: hidden;
       border: 1px solid var(--border);
       flex: 1;
-      min-width: 180px;
+      min-width: 220px;
     }
     .timer-fill {
       height: 100%;
@@ -150,10 +197,22 @@
       transition: width 0.15s linear;
     }
 
-    .players-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .player-tile { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .player-tile .score { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
+    .players-grid-top {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1050px) { .players-grid-top { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .players-grid-top { grid-template-columns: 1fr; } }
+
+    .player-tile {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .player-tile .score { font-size: 24px; font-weight: 900; color: var(--accent); margin-top: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); margin-right: 4px; }
     .dot.online { background: var(--ok); }
 
     .player-shell {
@@ -165,6 +224,29 @@
       display: flex; justify-content: space-between; align-items: center;
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 14px; padding: 12px 16px;
+    }
+    .player-feedback {
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-weight: 800;
+      text-align: center;
+      font-size: 18px;
+      border: 2px solid var(--border);
+    }
+    .player-feedback.ok {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--ok);
+      color: #86efac;
+    }
+    .player-feedback.bad {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--bad);
+      color: #fca5a5;
+    }
+    .player-feedback.timeout {
+      background: rgba(148, 163, 184, 0.18);
+      border-color: #64748b;
+      color: #e2e8f0;
     }
     .letters-stack { display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .letter-rect {
@@ -178,28 +260,111 @@
       background: rgba(56, 189, 248, 0.22);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
     }
-    .letter-rect.locked { opacity: 0.5; }
+    .letter-rect.correct-ans {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.24);
+    }
+    .letter-rect.wrong-ans {
+      border-color: var(--bad);
+      background: rgba(239, 68, 68, 0.24);
+    }
+    .letter-rect.locked { opacity: 0.65; }
 
     .split-4g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
     .split-4g .player-shell { min-height: auto; border: 1px solid var(--border); border-radius: 16px; background: rgba(19, 26, 43, 0.55); }
 
     .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
-    @media (max-width: 640px) { .form-row, .live-options, .players-grid, .split-4g { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .form-row, .live-options, .split-4g { grid-template-columns: 1fr; } }
 
-    .q-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow: auto; }
+    .q-list { display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow: auto; }
     .q-item {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border);
       font-size: 13px;
     }
     .pill-status {
-      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      background: rgba(129, 140, 248, 0.18); color: #c7d2fe;
+      padding: 7px 13px; border-radius: 999px; font-size: 14px; font-weight: 800;
+      background: rgba(129, 140, 248, 0.2); color: #c7d2fe;
     }
-    .links-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .links-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .links-box a {
       color: var(--accent); font-size: 12px; text-decoration: none;
       padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);
+    }
+
+    /* CLASSIFICA PROGRESSIVA */
+    .leaderboard-stage {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: calc(100dvh - 58px);
+      justify-content: center;
+    }
+    .lb-title {
+      font-size: clamp(32px, 4.5vw, 54px);
+      font-weight: 900;
+      text-align: center;
+      margin: 0;
+    }
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 28px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 850;
+      animation: popIn 0.35s ease;
+    }
+    .lb-row.rank-1 {
+      border-color: #facc15;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(234, 179, 8, 0.08));
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.22);
+    }
+    .lb-row.rank-2 { border-color: #cbd5e1; background: rgba(203, 213, 225, 0.12); }
+    .lb-row.rank-3 { border-color: #d97706; background: rgba(217, 119, 6, 0.14); }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* MODALI */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: grid;
+      place-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-box h3 { margin: 0 0 8px; font-size: 20px; }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 18px;
     }
   </style>
 </head>
@@ -228,6 +393,7 @@
   </header>
 
   <main id="appRoot"></main>
+  <div id="modalRoot"></div>
 
   <script>
     const DEFAULT_SUPABASE = {
@@ -238,30 +404,37 @@
     const LETTERS = ["A", "B", "C", "D", "E", "F"];
     const DEFAULT_DURATION_SEC = 15;
 
-    const DEFAULT_QUESTIONS = [
+    const DEFAULT_BANKS = [
       {
-        id: "q1",
-        category: "Cultura Generale",
-        text: "Quale pianeta del Sistema Solare ha il maggior numero di lune confermate?",
-        durationSec: 15,
-        options: [
-          { letter: "A", text: "Marte", isCorrect: false },
-          { letter: "B", text: "Saturno", isCorrect: true },
-          { letter: "C", text: "Venere", isCorrect: false },
-          { letter: "D", text: "Mercurio", isCorrect: false }
+        id: "bank_1",
+        name: "Presentatore 1",
+        questions: [
+          {
+            id: "q1",
+            text: "Quale pianeta del Sistema Solare ha il maggior numero di lune confermate?",
+            durationSec: 15,
+            options: [
+              { letter: "A", text: "Marte", isCorrect: false },
+              { letter: "B", text: "Saturno", isCorrect: true },
+              { letter: "C", text: "Venere", isCorrect: false },
+              { letter: "D", text: "Mercurio", isCorrect: false }
+            ]
+          },
+          {
+            id: "q2",
+            text: "Chi ha diretto il film 'Il padrino' del 1972?",
+            durationSec: 15,
+            options: [
+              { letter: "A", text: "Martin Scorsese", isCorrect: false },
+              { letter: "B", text: "Francis Ford Coppola", isCorrect: true },
+              { letter: "C", text: "Sergio Leone", isCorrect: false }
+            ]
+          }
         ]
       },
-      {
-        id: "q2",
-        category: "Cinema",
-        text: "Chi ha diretto il film 'Il padrino' del 1972?",
-        durationSec: 15,
-        options: [
-          { letter: "A", text: "Martin Scorsese", isCorrect: false },
-          { letter: "B", text: "Francis Ford Coppola", isCorrect: true },
-          { letter: "C", text: "Sergio Leone", isCorrect: false }
-        ]
-      }
+      { id: "bank_2", name: "Presentatore 2", questions: [] },
+      { id: "bank_3", name: "Presentatore 3", questions: [] },
+      { id: "bank_4", name: "Presentatore 4", questions: [] }
     ];
 
     const DEFAULT_SCORING = {
@@ -271,6 +444,15 @@
       allowNegative: true,
       startTimerOnReveal: true
     };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function getClientId() {
       const k = "cervellone_client_id";
@@ -376,7 +558,7 @@
                 letter: row.letter,
                 roundSeq: row.round_seq,
                 clientId: row.client_id,
-                ts: new Date(row.created_at).getTime()
+                ts: Date.now()
               });
             })
             .subscribe();
@@ -443,7 +625,8 @@
     let currentView = urlCfg.view;
     let roomCode = urlCfg.room;
     const clientId = getClientId();
-    let hostLiveMode = false;
+    let hostMode = "SETUP"; // "SETUP" | "LIVE" | "LEADERBOARD"
+    let activeModal = null; // null | "CLOSE_ROUND" | "RESET_POINTS"
 
     const stateKey = () => `cervellone_state_${roomCode}`;
     const sbConfigKey = () => "cervellone_sb_config";
@@ -461,6 +644,7 @@
     }
 
     function createInitialState() {
+      const banks = structuredClone(DEFAULT_BANKS);
       return {
         gameStarted: false,
         roundSeq: 0,
@@ -471,7 +655,9 @@
         durationSec: DEFAULT_DURATION_SEC,
         startedAt: null,
         remainingSec: DEFAULT_DURATION_SEC,
-        questions: structuredClone(DEFAULT_QUESTIONS),
+        questionBanks: banks,
+        activeBankId: banks[0].id,
+        questions: structuredClone(banks[0].questions),
         scoring: structuredClone(DEFAULT_SCORING),
         players: {
           1: { slot: 1, name: "Squadra 1", score: 0, clientId: null, lastSeen: 0, active: true },
@@ -482,14 +668,31 @@
         answers: {},
         lastBreakdown: [],
         lastSummary: null,
-        lastAnswerInfo: ""
+        lastAnswerInfo: "",
+        leaderboardRevealCount: 0
       };
+    }
+
+    function normalizeState(raw) {
+      const base = createInitialState();
+      const st = { ...base, ...(raw || {}) };
+      if (!Array.isArray(st.questionBanks) || st.questionBanks.length === 0) {
+        st.questionBanks = structuredClone(DEFAULT_BANKS);
+        if (Array.isArray(raw?.questions) && raw.questions.length > 0) {
+          st.questionBanks[0].questions = raw.questions;
+        }
+        st.activeBankId = st.questionBanks[0].id;
+      }
+      const bank = st.questionBanks.find(b => b.id === st.activeBankId) || st.questionBanks[0];
+      st.activeBankId = bank.id;
+      st.questions = bank.questions;
+      return st;
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(stateKey());
-        if (raw) return { ...createInitialState(), ...JSON.parse(raw) };
+        if (raw) return normalizeState(JSON.parse(raw));
       } catch {}
       return createInitialState();
     }
@@ -497,6 +700,16 @@
     let gameState = loadState();
     let transport = null;
     let lastBroadcastTick = 0;
+
+    function getActiveBank() {
+      let bank = gameState.questionBanks.find(b => b.id === gameState.activeBankId);
+      if (!bank) {
+        bank = gameState.questionBanks[0];
+        gameState.activeBankId = bank.id;
+      }
+      gameState.questions = bank.questions;
+      return bank;
+    }
 
     function persistOnly() {
       try { localStorage.setItem(stateKey(), JSON.stringify(gameState)); } catch {}
@@ -532,14 +745,17 @@
         const incomingAnswers = incoming.answers || {};
         const sameRound = incoming.roundSeq === gameState.roundSeq;
 
+        const mergedAnswers = (currentView === "host" && sameRound)
+          ? { ...incomingAnswers, ...gameState.answers }
+          : { ...incomingAnswers };
+
         gameState = {
           ...gameState,
           ...incoming,
-          players: {
-            ...gameState.players,
-            ...(incoming.players || {})
-          },
-          answers: { ...incomingAnswers },
+          players: (currentView === "host" && sameRound)
+            ? gameState.players
+            : { ...gameState.players, ...(incoming.players || {}) },
+          answers: mergedAnswers,
           remainingSec: (sameRound && gameState.timerRunning)
             ? Math.min(gameState.remainingSec, incoming.remainingSec)
             : incoming.remainingSec
@@ -556,11 +772,11 @@
         }
       } else if (msg.type === "PLAYER_ANSWER") {
         if (currentView === "host" || currentView === "split4g") {
-          processAnswer(msg.slot, msg.letter, msg.roundSeq, msg.ts || Date.now());
+          processAnswer(msg.slot, msg.letter, msg.roundSeq);
         } else {
           const key = `${msg.roundSeq}:${msg.slot}`;
           if (!gameState.answers[key]) {
-            gameState.answers[key] = { letter: msg.letter, receivedAt: msg.ts || Date.now(), elapsedSec: 0, isCorrect: null, delta: 0 };
+            gameState.answers[key] = { letter: msg.letter, receivedAt: Date.now(), elapsedSec: 0, isCorrect: null, delta: 0 };
             persistOnly();
             render();
           }
@@ -569,14 +785,19 @@
     }
 
     function getCurrentQuestion() {
-      return gameState.questions[gameState.questionIndex] || null;
+      const bank = getActiveBank();
+      return bank.questions[gameState.questionIndex] || null;
     }
 
     function startGameLive() {
+      const bank = getActiveBank();
+      if (!bank.questions.length) {
+        alert("La libreria selezionata non ha domande. Aggiungine almeno una prima di avviare.");
+        return;
+      }
       gameState.gameStarted = true;
-      hostLiveMode = true;
+      hostMode = "LIVE";
       gameState.questionIndex = -1;
-      gameState.roundSeq = 0;
       gameState.phase = "IDLE";
       gameState.optionsRevealed = false;
       gameState.timerRunning = false;
@@ -586,28 +807,21 @@
       gameState.lastBreakdown = [];
       gameState.lastSummary = null;
       gameState.lastAnswerInfo = "";
-      for (const slot of [1, 2, 3, 4]) {
-        if (gameState.players[slot]) gameState.players[slot].score = 0;
-      }
+      gameState.leaderboardRevealCount = 0;
 
-      try { localStorage.removeItem(stateKey()); } catch {}
       if (transport && transport.kind === "SUPABASE" && transport.client) {
         transport.client.from("answers").delete().eq("room_code", roomCode).then(() => {});
       }
 
-      if (gameState.questions.length > 0) {
-        openQuestion(0, true);
-      } else {
-        broadcastState();
-        render();
-      }
+      openQuestion(0, "LIVE");
     }
 
-    function openQuestion(index, keepLive = hostLiveMode) {
-      if (index < 0 || index >= gameState.questions.length) return;
-      const q = gameState.questions[index];
+    function openQuestion(index, targetMode = "LIVE") {
+      const bank = getActiveBank();
+      if (index < 0 || index >= bank.questions.length) return;
+      const q = bank.questions[index];
       gameState.gameStarted = true;
-      hostLiveMode = keepLive;
+      hostMode = targetMode;
       gameState.questionIndex = index;
       gameState.roundSeq += 1;
       gameState.phase = "QUESTION_SHOWN";
@@ -640,7 +854,7 @@
     }
 
     function buildRoundSummary(roundSeq) {
-      const q = gameState.questions[gameState.questionIndex];
+      const q = getCurrentQuestion();
       const letters = q ? q.options.map(o => o.letter) : ["A", "B", "C", "D"];
       const counts = {};
       const votersByLetter = {};
@@ -700,7 +914,7 @@
       return { totalAnswers, optionStats, rows };
     }
 
-    function closeRound(timedOutSlots = [], returnToSetup = false) {
+    function closeRound(returnToSetup = false) {
       gameState.timerRunning = false;
       gameState.phase = "CLOSED";
       gameState.optionsRevealed = true;
@@ -709,19 +923,43 @@
       gameState.lastBreakdown = summary.rows;
       gameState.lastSummary = summary;
 
-      if (returnToSetup) hostLiveMode = false;
+      if (returnToSetup) hostMode = "SETUP";
+      activeModal = null;
+      broadcastState();
+      render();
+    }
+
+    function openLeaderboard() {
+      gameState.timerRunning = false;
+      hostMode = "LEADERBOARD";
+      gameState.leaderboardRevealCount = 1;
+      broadcastState();
+      render();
+    }
+
+    function revealNextRank() {
+      const total = [1, 2, 3, 4].filter(s => gameState.players[s].active).length || 4;
+      gameState.leaderboardRevealCount = Math.min(total, (gameState.leaderboardRevealCount || 0) + 1);
+      broadcastState();
+      render();
+    }
+
+    function revealAllRanks() {
+      const total = [1, 2, 3, 4].filter(s => gameState.players[s].active).length || 4;
+      gameState.leaderboardRevealCount = total;
       broadcastState();
       render();
     }
 
     function backToSetup() {
       gameState.timerRunning = false;
-      hostLiveMode = false;
+      hostMode = "SETUP";
+      activeModal = null;
       broadcastState();
       render();
     }
 
-    function processAnswer(slot, letter, roundSeq, receivedAt) {
+    function processAnswer(slot, letter, roundSeq) {
       if (gameState.phase !== "OPTIONS_REVEALED" || !gameState.timerRunning) return;
       if (roundSeq !== gameState.roundSeq) return;
       const key = `${roundSeq}:${slot}`;
@@ -732,7 +970,11 @@
       const opt = q.options.find(o => o.letter === letter);
       if (!opt) return;
 
-      const elapsedSec = Math.max(0, (receivedAt - (gameState.startedAt || receivedAt)) / 1000);
+      // Tempo calcolato sempre sull'orologio dell'Host (zero clock skew)
+      const hostNow = Date.now();
+      const startedAt = Number(gameState.startedAt) || hostNow;
+      const elapsedSec = Math.max(0, Math.min(gameState.durationSec, (hostNow - startedAt) / 1000));
+
       const p = gameState.players[slot];
       const calc = computePoints({
         isCorrect: !!opt.isCorrect,
@@ -743,12 +985,22 @@
       }, gameState.scoring);
 
       p.score = calc.nextScore;
-      gameState.answers[key] = { letter, receivedAt, elapsedSec: Number(elapsedSec.toFixed(2)), isCorrect: !!opt.isCorrect, delta: calc.delta };
-      gameState.lastAnswerInfo = `Slot ${slot} → ${letter} (${calc.delta >= 0 ? "+" : ""}${calc.delta})`;
+      gameState.answers[key] = {
+        letter,
+        receivedAt: hostNow,
+        elapsedSec: Number(elapsedSec.toFixed(2)),
+        isCorrect: !!opt.isCorrect,
+        delta: calc.delta
+      };
+      gameState.lastAnswerInfo = `${p.name} → ${letter} (${calc.delta >= 0 ? "+" : ""}${calc.delta} · ${elapsedSec.toFixed(1)}s)`;
 
       const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
-      if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) closeRound([], false);
-      else { broadcastState(); render(); }
+      if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) {
+        closeRound(false);
+      } else {
+        broadcastState();
+        render();
+      }
     }
 
     function manualScore(slot, delta) {
@@ -759,14 +1011,29 @@
       render();
     }
 
+    function renamePlayer(slot, newName) {
+      const p = gameState.players[slot];
+      if (!p) return;
+      p.name = (newName || "").trim() || `Squadra ${slot}`;
+      broadcastState();
+    }
+
+    function confirmResetPoints() {
+      for (const slot of [1, 2, 3, 4]) {
+        if (gameState.players[slot]) gameState.players[slot].score = 0;
+      }
+      activeModal = null;
+      broadcastState();
+      render();
+    }
+
     function tickTimer() {
       if (currentView !== "host" || !gameState.timerRunning || !gameState.startedAt) return;
       const elapsed = (Date.now() - gameState.startedAt) / 1000;
       const rem = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
       gameState.remainingSec = rem;
       if (rem <= 0) {
-        const missing = [1, 2, 3, 4].filter(s => gameState.players[s].active && !gameState.answers[`${gameState.roundSeq}:${s}`]);
-        closeRound(missing, false);
+        closeRound(false);
         return;
       }
       const fill = document.getElementById("timerFill");
@@ -780,41 +1047,119 @@
       }
     }
 
+    function renderModals() {
+      const root = document.getElementById("modalRoot");
+      if (!activeModal) { root.innerHTML = ""; return; }
+
+      if (activeModal === "CLOSE_ROUND") {
+        root.innerHTML = `
+          <div class="modal-backdrop">
+            <div class="modal-box">
+              <h3>Chiudere il round?</h3>
+              <p class="muted">Scegli se chiudere il round restando sulla schermata TV oppure tornare subito alla Regia.</p>
+              <div class="modal-actions">
+                <button onclick="activeModal=null;render();">Annulla</button>
+                <button class="warn" onclick="closeRound(false)">Chiudi e resta su Live</button>
+                <button class="primary" onclick="closeRound(true)">Chiudi e torna a Regia</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (activeModal === "RESET_POINTS") {
+        root.innerHTML = `
+          <div class="modal-backdrop">
+            <div class="modal-box">
+              <h3>Resettare tutti i punteggi?</h3>
+              <p class="muted">Questa azione porterà a 0 i punti di tutte le squadre. I nomi delle squadre e le librerie domande resteranno intatti.</p>
+              <div class="modal-actions">
+                <button onclick="activeModal=null;render();">Annulla</button>
+                <button class="bad" onclick="confirmResetPoints()">Sì, resetta punti</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderLeaderboard() {
+      const sortedAsc = [1, 2, 3, 4]
+        .map(s => gameState.players[s])
+        .filter(p => p && p.active)
+        .sort((a, b) => a.score - b.score);
+
+      const total = sortedAsc.length;
+      const shownCount = Math.max(0, Math.min(total, gameState.leaderboardRevealCount || 0));
+      const revealed = sortedAsc.slice(0, shownCount);
+
+      return `
+        <div class="leaderboard-stage">
+          <h1 class="lb-title">Classifica Finale</h1>
+          <div class="muted" style="text-align:center;font-size:18px;">
+            Posizioni rivelate: <strong>${shownCount} / ${total}</strong> (dal punteggio più basso al 1° posto)
+          </div>
+          <div class="lb-list">
+            ${revealed.slice().reverse().map(p => {
+              const rank = total - sortedAsc.findIndex(x => x.slot === p.slot);
+              const cls = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
+              return `
+                <div class="lb-row ${cls}">
+                  <span>#${rank} · ${escapeHtml(p.name)}</span>
+                  <span style="color:var(--accent);">${p.score} pt</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="live-bar" style="justify-content:center;margin-top:10px;">
+            ${shownCount < total ? `
+              <button class="primary" onclick="revealNextRank()">Rivela prossimo</button>
+              <button class="ok" onclick="revealAllRanks()">Mostra tutta</button>
+            ` : ""}
+            <button onclick="backToSetup()">Torna a Regia</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderHostLive() {
+      const bank = getActiveBank();
       const q = getCurrentQuestion();
       const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
       const answeredCount = activeSlots.filter(s => !!gameState.answers[`${gameState.roundSeq}:${s}`]).length;
       const pct = gameState.durationSec > 0 ? Math.max(0, (gameState.remainingSec / gameState.durationSec) * 100) : 0;
+      const isLast = gameState.questionIndex + 1 >= bank.questions.length;
 
       return `
         <div class="live-stage">
           <div class="live-meta">
-            <span class="pill-status">Domanda ${gameState.questionIndex + 1} / ${gameState.questions.length} · ${q?.category || ""}</span>
-            <span class="muted">Risposte: <strong>${answeredCount}/${activeSlots.length}</strong> · <strong id="timerText">${Number(gameState.remainingSec).toFixed(1)}s</strong></span>
+            <span class="pill-status">${escapeHtml(bank.name)} · Domanda ${gameState.questionIndex + 1} / ${bank.questions.length}</span>
+            <span>Risposte: <strong>${answeredCount}/${activeSlots.length}</strong> · <strong id="timerText">${Number(gameState.remainingSec).toFixed(1)}s</strong></span>
           </div>
-          <div class="live-question">${q ? q.text : "Nessuna domanda caricata."}</div>
+
+          <div class="live-question">${q ? escapeHtml(q.text) : "Nessuna domanda caricata."}</div>
+
           ${q && gameState.optionsRevealed ? `
             <div class="live-options">
               ${q.options.map(o => `
                 <div class="live-opt ${gameState.phase === "CLOSED" ? (o.isCorrect ? "correct" : "wrong") : ""}">
-                  <span class="opt-letter">${o.letter}</span>
-                  <span>${o.text}</span>
+                  <span class="opt-letter">${escapeHtml(o.letter)}</span>
+                  <span>${escapeHtml(o.text)}</span>
                 </div>
               `).join("")}
             </div>
           ` : ""}
+
           ${gameState.phase === "CLOSED" && gameState.lastSummary ? `
-            <div class="card" style="margin-top:6px;">
-              <h3>Esito del round (${gameState.lastSummary.totalAnswers} risposte)</h3>
-              <div style="display:grid;gap:8px;margin-bottom:12px;">
+            <div class="card" style="margin-bottom:0;">
+              <h3 style="font-size:18px;">Esito del round (${gameState.lastSummary.totalAnswers} risposte)</h3>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;">
                 ${gameState.lastSummary.optionStats.map(st => `
-                  <div style="background:var(--panel-2);border:1px solid ${st.isCorrect ? "var(--ok)" : "var(--border)"};border-radius:10px;padding:10px 12px;">
-                    <div style="display:flex;justify-content:space-between;gap:8px;font-weight:700;">
-                      <span>${st.letter}. ${st.text} ${st.isCorrect ? "✓" : ""}</span>
+                  <div style="background:var(--panel-2);border:2px solid ${st.isCorrect ? "var(--ok)" : "var(--border)"};border-radius:12px;padding:12px;">
+                    <div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:18px;">
+                      <span>${escapeHtml(st.letter)} ${st.isCorrect ? "✓" : ""}</span>
                       <span>${st.pct}% (${st.count})</span>
                     </div>
-                    <div class="muted" style="margin-top:4px;">
-                      ${st.voters.length ? st.voters.map(v => `${v.name} (${v.elapsedSec}s)`).join(", ") : "Nessuno"}
+                    <div class="muted" style="margin-top:4px;font-size:14px;">
+                      ${st.voters.length ? st.voters.map(v => `${escapeHtml(v.name)} (${v.elapsedSec}s)`).join(", ") : "Nessuno"}
                     </div>
                   </div>
                 `).join("")}
@@ -822,19 +1167,20 @@
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 ${gameState.lastSummary.rows.map(r => `
                   <span class="pill-status" style="background:${r.timedOut ? "rgba(148,163,184,0.18)" : r.isCorrect ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)"};color:${r.timedOut ? "#cbd5e1" : r.isCorrect ? "#86efac" : "#fca5a5"};">
-                    ${r.name}: ${r.letter} ${r.timedOut ? "(tempo scaduto)" : `(${r.delta >= 0 ? "+" : ""}${r.delta} pt · ${r.elapsedSec}s)`}
+                    ${escapeHtml(r.name)}: ${escapeHtml(r.letter)} ${r.timedOut ? "(tempo scaduto)" : `(${r.delta >= 0 ? "+" : ""}${r.delta} pt · ${r.elapsedSec}s)`}
                   </span>
                 `).join("")}
               </div>
             </div>
           ` : ""}
+
           <div class="live-bar">
             <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
             <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
-            <button class="warn" onclick="closeRound([], false)" ${!q ? "disabled" : ""}>Chiudi round</button>
-            ${gameState.questionIndex + 1 < gameState.questions.length
-              ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, true)">Prossima domanda →</button>`
-              : `<button class="primary" onclick="backToSetup()">Termina e torna a Regia</button>`
+            <button class="warn" onclick="activeModal='CLOSE_ROUND';render();" ${!q ? "disabled" : ""}>Chiudi round</button>
+            ${!isLast
+              ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')">Prossima domanda →</button>`
+              : `<button class="primary" onclick="openLeaderboard()">Mostra classifica finale</button>`
             }
           </div>
         </div>
@@ -843,36 +1189,81 @@
 
     function renderHostSetup() {
       const sb = getSupabaseConfig();
+      const bank = getActiveBank();
       const base = location.href.split("?")[0];
       return `
         <div class="container">
           <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div>
               <h2 style="margin:0;">Regia & Preparazione</h2>
-              <div class="muted">Link rapidi giocatori (stanza <strong>${roomCode}</strong>):</div>
+              <div class="muted">Link rapidi giocatori (stanza <strong>${escapeHtml(roomCode)}</strong>):</div>
               <div class="links-box">
-                ${[1, 2, 3, 4].map(s => `<a href="${base}?room=${roomCode}&role=player&slot=${s}" target="_blank">Giocatore ${s}</a>`).join("")}
+                ${[1, 2, 3, 4].map(s => `<a href="${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}" target="_blank">Giocatore ${s}</a>`).join("")}
               </div>
             </div>
-            <button class="primary" onclick="startGameLive()">▶ Avvia gioco (Schermata Live)</button>
+            <div class="controls-row">
+              <button class="warn" onclick="openLeaderboard()">Mostra classifica</button>
+              <button class="primary" onclick="startGameLive()">▶ Avvia gioco</button>
+            </div>
           </div>
 
           <div class="card">
-            <h3>Connessione Supabase</h3>
-            <div class="form-row">
-              <input id="sbUrlInput" placeholder="Project URL (https://xxxx.supabase.co)" value="${sb.url}" />
-              <input id="sbKeyInput" placeholder="anon / publishable key" value="${sb.anonKey}" />
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+              <h3 style="margin:0;">Squadre & Punteggi</h3>
+              <button class="bad" onclick="activeModal='RESET_POINTS';render();">Resetta punti</button>
             </div>
-            <button onclick="saveSupabaseConfig()">Salva e connetti</button>
+            <div class="players-grid-top">
+              ${[1, 2, 3, 4].map(slot => {
+                const p = gameState.players[slot];
+                const online = Date.now() - p.lastSeen < 25000 && !!p.clientId;
+                const ans = gameState.answers[`${gameState.roundSeq}:${slot}`];
+                return `
+                  <div class="player-tile">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                      <span class="dot ${online ? "online" : ""}"></span>
+                      <input value="${escapeHtml(p.name)}" onchange="renamePlayer(${slot}, this.value)" style="width:100%;padding:5px 8px;font-weight:700;" />
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                      <div class="score">${p.score} pt</div>
+                      <span class="muted">${ans ? `Risposto: ${ans.letter}` : "In attesa"}</span>
+                    </div>
+                    <div class="controls-row" style="margin-top:8px;">
+                      <button onclick="manualScore(${slot}, 50)">+50</button>
+                      <button onclick="manualScore(${slot}, -25)">-25</button>
+                      <label class="muted" style="font-size:12px;">
+                        <input type="checkbox" ${p.active ? "checked" : ""} onchange="toggleSlotActive(${slot}, this.checked)" /> Attivo
+                      </label>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
           </div>
 
           <div class="grid-host">
             <div>
               <div class="card">
-                <h3>Crea domanda da zero</h3>
+                <h3>Libreria domande (per turno / presentatore)</h3>
+                <div class="controls-row" style="margin-bottom:10px;">
+                  <select id="bankSelect" onchange="selectBank(this.value)" style="min-width:190px;">
+                    ${gameState.questionBanks.map(b => `
+                      <option value="${escapeHtml(b.id)}" ${b.id === bank.id ? "selected" : ""}>${escapeHtml(b.name)} (${b.questions.length})</option>
+                    `).join("")}
+                  </select>
+                  <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome libreria" style="width:180px;" onchange="renameActiveBank(this.value)" />
+                  <button onclick="createNewBank()">+ Nuova libreria</button>
+                </div>
+                <div class="controls-row">
+                  <button onclick="exportQuestions()">Esporta libreria JSON</button>
+                  <button onclick="document.getElementById('importFile').click()">Importa in questa libreria</button>
+                  <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importQuestions(event)" />
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Crea domanda in "${escapeHtml(bank.name)}"</h3>
                 <div class="form-row">
-                  <input id="newQCat" placeholder="Categoria (es. Musica)" />
-                  <input id="newQDur" type="number" value="15" min="5" max="120" />
+                  <label class="muted">Durata (sec) <input id="newQDur" type="number" value="15" min="5" max="120" style="width:100%" /></label>
                 </div>
                 <textarea id="newQText" rows="2" style="width:100%;margin-bottom:8px;" placeholder="Testo della domanda..."></textarea>
                 <div id="newQOpts">
@@ -883,58 +1274,26 @@
                     </div>
                   `).join("")}
                 </div>
-                <div class="controls-row" style="margin-top:8px;">
-                  <button class="primary" onclick="addQuestionFromForm()">+ Aggiungi domanda</button>
-                  <button onclick="exportQuestions()">Esporta JSON</button>
-                  <button onclick="document.getElementById('importFile').click()">Importa JSON</button>
-                  <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importQuestions(event)" />
-                </div>
+                <button class="primary" onclick="addQuestionFromForm()">+ Aggiungi domanda</button>
               </div>
 
               <div class="card">
-                <h3>Libreria domande (${gameState.questions.length})</h3>
+                <h3>Domande in "${escapeHtml(bank.name)}" (${bank.questions.length})</h3>
                 <div class="q-list">
-                  ${gameState.questions.map((item, idx) => `
+                  ${bank.questions.length ? bank.questions.map((item, idx) => `
                     <div class="q-item">
-                      <span><strong>${idx + 1}.</strong> ${item.text}</span>
+                      <span><strong>${idx + 1}.</strong> ${escapeHtml(item.text)}</span>
                       <div class="controls-row">
-                        <button onclick="openQuestion(${idx}, true)">Avvia questa</button>
+                        <button onclick="openQuestion(${idx}, 'LIVE')">Avvia</button>
                         <button class="bad" onclick="deleteQuestion(${idx})">×</button>
                       </div>
                     </div>
-                  `).join("")}
+                  `).join("") : `<div class="muted">Nessuna domanda in questa libreria.</div>`}
                 </div>
               </div>
             </div>
 
             <div>
-              <div class="card">
-                <h3>Squadre & Punteggi</h3>
-                <div class="players-grid">
-                  ${[1, 2, 3, 4].map(slot => {
-                    const p = gameState.players[slot];
-                    const online = Date.now() - p.lastSeen < 25000 && !!p.clientId;
-                    const ans = gameState.answers[`${gameState.roundSeq}:${slot}`];
-                    return `
-                      <div class="player-tile">
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                          <span><span class="dot ${online ? "online" : ""}"></span> <strong>${p.name}</strong></span>
-                          <span class="muted">${ans ? `Risposto: ${ans.letter}` : "In attesa"}</span>
-                        </div>
-                        <div class="score">${p.score} pt</div>
-                        <div class="controls-row" style="margin-top:8px;">
-                          <button onclick="manualScore(${slot}, 50)">+50</button>
-                          <button onclick="manualScore(${slot}, -25)">-25</button>
-                          <label class="muted" style="font-size:12px;">
-                            <input type="checkbox" ${p.active ? "checked" : ""} onchange="toggleSlotActive(${slot}, this.checked)" /> Attivo
-                          </label>
-                        </div>
-                      </div>
-                    `;
-                  }).join("")}
-                </div>
-              </div>
-
               <div class="card">
                 <h3>Punteggio automatico</h3>
                 <div class="form-row">
@@ -949,6 +1308,15 @@
                 </div>
                 <button onclick="saveScoring()">Salva regole</button>
               </div>
+
+              <div class="card">
+                <h3>Connessione Supabase</h3>
+                <div class="form-row">
+                  <input id="sbUrlInput" placeholder="Project URL (https://xxxx.supabase.co)" value="${escapeHtml(sb.url)}" />
+                  <input id="sbKeyInput" placeholder="anon / publishable key" value="${escapeHtml(sb.anonKey)}" />
+                </div>
+                <button onclick="saveSupabaseConfig()">Salva e connetti</button>
+              </div>
             </div>
           </div>
         </div>
@@ -962,22 +1330,39 @@
       const myAns = gameState.answers?.[key] || null;
       const canAnswer = !!(q && gameState.optionsRevealed && gameState.timerRunning && !myAns);
       const letters = q ? q.options.map(o => o.letter) : ["A", "B", "C", "D"];
+      const roundClosed = gameState.phase === "CLOSED";
+      const correctLetters = q ? q.options.filter(o => o.isCorrect).map(o => o.letter) : [];
+
+      let feedbackHtml = "";
+      if (roundClosed && q) {
+        if (!myAns) {
+          feedbackHtml = `<div class="player-feedback timeout">Tempo scaduto · Corretta: ${correctLetters.join(", ")}</div>`;
+        } else if (myAns.isCorrect) {
+          feedbackHtml = `<div class="player-feedback ok">Corretta! +${myAns.delta} pt (${myAns.elapsedSec}s)</div>`;
+        } else {
+          feedbackHtml = `<div class="player-feedback bad">Errata (${myAns.delta} pt) · Corretta: ${correctLetters.join(", ")}</div>`;
+        }
+      }
 
       return `
         <div class="player-shell">
           <div class="player-hud">
             <div>
-              <div style="font-weight:800;">${p.name} (Slot ${slot})</div>
+              <div style="font-weight:800;">${escapeHtml(p.name)}</div>
               <div class="muted">${gameState.phase === "OPTIONS_REVEALED" && gameState.timerRunning ? `Timer: ${Number(gameState.remainingSec).toFixed(0)}s` : gameState.phase}</div>
             </div>
             <div style="font-size:24px;font-weight:900;color:var(--accent);">${p.score} pt</div>
           </div>
+          ${feedbackHtml}
           <div class="letters-stack">
             ${letters.map(letter => {
               const selected = myAns?.letter === letter;
+              const isCorrectOpt = roundClosed && correctLetters.includes(letter);
+              const isWrongSelected = roundClosed && selected && !myAns?.isCorrect;
+              const cls = isCorrectOpt ? "correct-ans" : isWrongSelected ? "wrong-ans" : selected ? "selected" : "";
               return `
                 <button
-                  class="letter-rect ${selected ? "selected" : ""} ${!canAnswer ? "locked" : ""}"
+                  class="letter-rect ${cls} ${!canAnswer ? "locked" : ""}"
                   ${!canAnswer ? "disabled" : ""}
                   onclick="submitPlayerAnswer(${slot}, '${letter}')"
                 >${letter}</button>
@@ -998,13 +1383,20 @@
       document.getElementById("lastAnsBadge").textContent = gameState.lastAnswerInfo ? `· ${gameState.lastAnswerInfo}` : "";
 
       const setupBtn = document.getElementById("toggleSetupBtn");
-      setupBtn.style.display = currentView === "host" && gameState.gameStarted ? "inline-block" : "none";
-      setupBtn.textContent = hostLiveMode ? "Editor / Regia" : "Torna a Live";
+      setupBtn.style.display = currentView === "host" && hostMode !== "SETUP" ? "inline-block" : "none";
+      setupBtn.textContent = "Editor / Regia";
 
       const root = document.getElementById("appRoot");
-      if (currentView === "host") root.innerHTML = (gameState.gameStarted && hostLiveMode) ? renderHostLive() : renderHostSetup();
-      else if (currentView === "split4g") root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
-      else root.innerHTML = renderPlayer(Number(currentView.replace("player", "")));
+      if (currentView === "host") {
+        if (hostMode === "LIVE") root.innerHTML = renderHostLive();
+        else if (hostMode === "LEADERBOARD") root.innerHTML = renderLeaderboard();
+        else root.innerHTML = renderHostSetup();
+      } else if (currentView === "split4g") {
+        root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
+      } else {
+        root.innerHTML = renderPlayer(Number(currentView.replace("player", "")));
+      }
+      renderModals();
     }
 
     window.saveSupabaseConfig = function () {
@@ -1015,16 +1407,43 @@
       registerPlayerSlot();
     };
 
+    window.selectBank = function (bankId) {
+      gameState.activeBankId = bankId;
+      getActiveBank();
+      gameState.questionIndex = -1;
+      broadcastState();
+      render();
+    };
+    window.renameActiveBank = function (name) {
+      const bank = getActiveBank();
+      bank.name = (name || "").trim() || bank.name;
+      broadcastState();
+      render();
+    };
+    window.createNewBank = function () {
+      const id = "bank_" + Date.now();
+      const name = `Libreria ${gameState.questionBanks.length + 1}`;
+      gameState.questionBanks.push({ id, name, questions: [] });
+      gameState.activeBankId = id;
+      getActiveBank();
+      broadcastState();
+      render();
+    };
+
     window.startGameLive = startGameLive;
     window.revealOptions = revealOptions;
     window.closeRound = closeRound;
     window.backToSetup = backToSetup;
     window.openQuestion = openQuestion;
+    window.openLeaderboard = openLeaderboard;
+    window.revealNextRank = revealNextRank;
+    window.revealAllRanks = revealAllRanks;
     window.manualScore = manualScore;
+    window.renamePlayer = renamePlayer;
+    window.confirmResetPoints = confirmResetPoints;
 
     window.addQuestionFromForm = function () {
       const text = document.getElementById("newQText").value.trim();
-      const category = document.getElementById("newQCat").value.trim() || "Generale";
       const durationSec = Math.max(5, Number(document.getElementById("newQDur").value) || DEFAULT_DURATION_SEC);
       const texts = [...document.querySelectorAll(".opt-text-input")].map(i => i.value.trim());
       const checks = [...document.querySelectorAll(".opt-correct-chk")].map(c => c.checked);
@@ -1032,12 +1451,20 @@
       texts.forEach((t, i) => { if (t) options.push({ letter: LETTERS[i], text: t, isCorrect: !!checks[i] }); });
       if (!text || options.length < 2) return alert("Inserisci domanda e almeno 2 opzioni.");
       if (!options.some(o => o.isCorrect)) return alert("Seleziona almeno una risposta giusta.");
-      gameState.questions.push({ id: "q_" + Date.now(), category, text, durationSec, options });
+      const bank = getActiveBank();
+      bank.questions.push({ id: "q_" + Date.now(), text, durationSec, options });
+      gameState.questions = bank.questions;
       broadcastState();
       render();
     };
 
-    window.deleteQuestion = function (idx) { gameState.questions.splice(idx, 1); broadcastState(); render(); };
+    window.deleteQuestion = function (idx) {
+      const bank = getActiveBank();
+      bank.questions.splice(idx, 1);
+      gameState.questions = bank.questions;
+      broadcastState();
+      render();
+    };
     window.saveScoring = function () {
       gameState.scoring.basePoints = Number(document.getElementById("scBase").value) || 0;
       gameState.scoring.speedBonusMax = Number(document.getElementById("scBonus").value) || 0;
@@ -1050,26 +1477,26 @@
 
     window.submitPlayerAnswer = function (slot, letter) {
       navigator.vibrate?.(35);
-      const now = Date.now();
       const roundSeq = gameState.roundSeq;
       if (currentView === "host" || currentView === "split4g") {
-        processAnswer(slot, letter, roundSeq, now);
+        processAnswer(slot, letter, roundSeq);
       } else {
         const key = `${roundSeq}:${slot}`;
         if (!gameState.answers[key]) {
-          gameState.answers[key] = { letter, receivedAt: now, elapsedSec: 0, isCorrect: null, delta: 0 };
+          gameState.answers[key] = { letter, receivedAt: Date.now(), elapsedSec: 0, isCorrect: null, delta: 0 };
           persistOnly();
           render();
         }
-        transport?.send({ type: "PLAYER_ANSWER", slot, letter, roundSeq, clientId, ts: now });
+        transport?.send({ type: "PLAYER_ANSWER", slot, letter, roundSeq, clientId });
       }
     };
 
     window.exportQuestions = function () {
-      const blob = new Blob([JSON.stringify(gameState.questions, null, 2)], { type: "application/json" });
+      const bank = getActiveBank();
+      const blob = new Blob([JSON.stringify(bank.questions, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `cervellone-domande-${roomCode}.json`;
+      a.download = `cervellone-${bank.name.toLowerCase().replace(/\s+/g, "-")}.json`;
       a.click();
     };
 
@@ -1080,13 +1507,24 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          if (Array.isArray(parsed)) { gameState.questions = parsed; broadcastState(); render(); }
+          if (Array.isArray(parsed)) {
+            const bank = getActiveBank();
+            bank.questions = parsed.map(q => ({
+              id: q.id || ("q_" + Math.random().toString(36).slice(2, 9)),
+              text: q.text || "",
+              durationSec: Number(q.durationSec) || DEFAULT_DURATION_SEC,
+              options: Array.isArray(q.options) ? q.options : []
+            }));
+            gameState.questions = bank.questions;
+            broadcastState();
+            render();
+          }
         } catch { alert("JSON non valido."); }
       };
       reader.readAsText(file);
     };
 
-    document.getElementById("toggleSetupBtn").addEventListener("click", () => { hostLiveMode = !hostLiveMode; render(); });
+    document.getElementById("toggleSetupBtn").addEventListener("click", () => { backToSetup(); });
     document.getElementById("viewSelect").addEventListener("change", (e) => {
       currentView = e.target.value;
       initTransport();
