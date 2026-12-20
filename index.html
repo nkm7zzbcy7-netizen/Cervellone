@@ -1,3 +1,5 @@
+cervellone-v13.html
+100%
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -222,13 +224,14 @@
     }
 
     .timer-bar {
-      height: 16px;
+      height: 30px;
       border-radius: 999px;
       background: #0f172a;
       overflow: hidden;
-      border: 1px solid var(--border);
+      border: 2px solid var(--border);
       flex: 1;
-      min-width: 220px;
+      min-width: 260px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     .timer-fill {
       height: 100%;
@@ -241,12 +244,12 @@
     /* SCHERMATA PIU' VELOCE & PUNTEGGI ROUND */
     .round-result-stage {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1320px;
       margin: 0 auto;
-      padding: 28px 20px 44px;
+      padding: 36px 28px 54px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 26px;
       min-height: calc(100dvh - 58px);
       justify-content: center;
     }
@@ -277,24 +280,24 @@
     .round-stack { display: flex; flex-direction: column; gap: 12px; }
     .round-row {
       background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 20px;
+      border: 3px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 14px;
     }
     .round-row.top-pts { border-color: #facc15; background: rgba(250, 204, 21, 0.08); }
     .round-row-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .round-row-name { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .round-row-name { font-size: clamp(24px, 2.8vw, 34px); font-weight: 900; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .round-tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 800; }
     .round-tag.pts { background: rgba(250, 204, 21, 0.22); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.5); }
     .round-tag.fast { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.5); }
-    .round-delta { font-size: 24px; font-weight: 900; }
+    .round-delta { font-size: clamp(26px, 3vw, 36px); font-weight: 900; }
     .round-delta.pos { color: var(--ok); }
     .round-delta.neg { color: var(--bad); }
     .round-delta.zero { color: var(--muted); }
-    .round-bar { width: 100%; height: 12px; border-radius: 999px; background: #0f172a; overflow: hidden; border: 1px solid var(--border); }
+    .round-bar { width: 100%; height: 20px; border-radius: 999px; background: #0f172a; overflow: hidden; border: 2px solid var(--border); }
     .round-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #22c55e); transition: width 0.35s ease; }
 
     .players-grid-top {
@@ -470,6 +473,48 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
+    /* TELECOMANDO REGIA (SOLO TASTI SU TELEFONO) */
+    .remote-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+      min-height: calc(100dvh - 58px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .remote-hud {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .remote-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      flex: 1;
+    }
+    .remote-btn {
+      width: 100%;
+      min-height: 82px;
+      border-radius: 18px;
+      font-size: 21px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px 20px;
+    }
+
     /* MODALI CON SFONDO OSCURATO E BLUR */
     .modal-backdrop {
       position: fixed;
@@ -518,6 +563,7 @@
       <select id="viewSelect">
         <option value="host">Presentatore</option>
         <option value="tv">Modalità TV (solo schermo)</option>
+        <option value="remote">Telecomando Regia</option>
         <option value="player1">Squadra 1</option>
         <option value="player2">Squadra 2</option>
         <option value="player3">Squadra 3</option>
@@ -629,6 +675,10 @@
           u.searchParams.set("role", "host");
           u.searchParams.set("mode", "tv");
           u.searchParams.delete("slot");
+        } else if (view === "remote") {
+          u.searchParams.set("role", "host");
+          u.searchParams.set("mode", "remote");
+          u.searchParams.delete("slot");
         } else {
           u.searchParams.delete("role");
           u.searchParams.delete("mode");
@@ -648,12 +698,13 @@
       if (role === "player" && ["1", "2", "3", "4"].includes(slot)) view = "player" + slot;
       else if (role === "split4g") view = "split4g";
       else if (mode === "tv" || role === "tv") view = "tv";
+      else if (mode === "remote" || role === "remote") view = "remote";
       else if (role === "host") view = "host";
 
       if (!view) {
         try {
           const saved = sessionStorage.getItem(viewStorageKey(room));
-          if (saved && ["host", "tv", "player1", "player2", "player3", "player4", "split4g"].includes(saved)) {
+          if (saved && ["host", "tv", "remote", "player1", "player2", "player3", "player4", "split4g"].includes(saved)) {
             view = saved;
           }
         } catch {}
@@ -861,8 +912,8 @@
     let currentView = urlCfg.view;
     let roomCode = urlCfg.room;
     const clientId = getClientId();
-    let hostMode = "SETUP";
-    let activeModal = null;
+    let hostMode = "SETUP"; // "SETUP" | "LIVE" | "ROUND_RESULT" | "LEADERBOARD"
+    let activeModal = null; // null | "CLOSE_ROUND" | "RESET_POINTS" | "DELETE_BANK"
     let timerWasRunningBeforeModal = false;
     let lastLbRenderedCount = 0;
     let lastHostBroadcastAt = 0;
@@ -2080,6 +2131,47 @@
       `;
     }
 
+    function renderRemoteScreen() {
+      const bank = getActiveBank();
+      const q = getCurrentQuestion();
+      const activeSlots = getActivePlayerSlots();
+      const answeredCount = activeSlots.filter(s => !!gameState.answers[`${gameState.roundSeq}:${s}`]).length;
+      const isLast = gameState.questionIndex + 1 >= bank.questions.length;
+      const roundClosed = gameState.phase === "CLOSED";
+
+      return `
+        <div class="remote-shell">
+          <div class="remote-hud">
+            <span>${escapeHtml(roomCode)} · Q ${Math.max(0, gameState.questionIndex + 1)}/${bank.questions.length}</span>
+            <span>Risposte: <strong>${answeredCount}/${activeSlots.length}</strong> · <strong>${Number(gameState.remainingSec).toFixed(1)}s</strong></span>
+          </div>
+
+          <div class="remote-grid">
+            <button class="remote-btn ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>
+              Mostra risposte
+            </button>
+            <button class="remote-btn warn" onclick="openCloseRoundModal()" ${!q || roundClosed ? "disabled" : ""}>
+              Chiudi round
+            </button>
+            <button class="remote-btn ok" onclick="openRoundResultScreen()" ${!roundClosed ? "disabled" : ""}>
+              Vedi più veloce &amp; punti
+            </button>
+            ${!isLast
+              ? `<button class="remote-btn primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')" ${!roundClosed ? "disabled" : ""}>Prossima domanda →</button>`
+              : `<button class="remote-btn primary" onclick="openLeaderboard()" ${!roundClosed ? "disabled" : ""}>Mostra classifica finale</button>`
+            }
+          </div>
+
+          <div class="live-bar">
+            <button class="${gameState.showScoresToPlayers ? "ok" : ""}" onclick="togglePlayerScoresVisibility()">
+              ${gameState.showScoresToPlayers ? "Punti visibili" : "Punti nascosti"}
+            </button>
+            <button onclick="backToSetup()">Editor / Regia</button>
+          </div>
+        </div>
+      `;
+    }
+
     function render() {
       syncViewSelectLabels();
       document.getElementById("viewSelect").value = currentView;
@@ -2088,7 +2180,7 @@
       const isPlayerView = currentView.startsWith("player") || currentView === "split4g";
       document.getElementById("lastAnsBadge").textContent = (!isPlayerView && gameState.lastAnswerInfo) ? `· ${gameState.lastAnswerInfo}` : "";
 
-      const isHostAuthed = currentView === "host" && isRegiaAuthenticated();
+      const isHostAuthed = (currentView === "host" || currentView === "remote") && isRegiaAuthenticated();
       const setupBtn = document.getElementById("toggleSetupBtn");
       setupBtn.style.display = isHostAuthed && hostMode !== "SETUP" ? "inline-block" : "none";
       setupBtn.textContent = "Editor / Regia";
@@ -2099,6 +2191,8 @@
       const root = document.getElementById("appRoot");
       if (currentView === "tv") {
         root.innerHTML = renderTvScreen();
+      } else if (currentView === "remote") {
+        root.innerHTML = isRegiaAuthenticated() ? renderRemoteScreen() : renderRegiaLoginScreen();
       } else if (currentView === "host") {
         if (!isRegiaAuthenticated()) {
           root.innerHTML = renderRegiaLoginScreen();
@@ -2283,7 +2377,7 @@
       roomCode = (e.target.value || "CERV42").toUpperCase();
       try {
         const savedView = sessionStorage.getItem(viewStorageKey(roomCode));
-        if (savedView && ["host", "tv", "player1", "player2", "player3", "player4", "split4g"].includes(savedView)) {
+        if (savedView && ["host", "tv", "remote", "player1", "player2", "player3", "player4", "split4g"].includes(savedView)) {
           currentView = savedView;
         }
       } catch {}
@@ -2320,3 +2414,4 @@
   </script>
 </body>
 </html>
+Visualizzazione di cervellone-v13.html.
