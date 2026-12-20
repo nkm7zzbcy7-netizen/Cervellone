@@ -1,4 +1,4 @@
-cervellone-v16.html
+cervellone-v19.html
 100%
 <!DOCTYPE html>
 <html lang="it">
@@ -701,7 +701,7 @@ cervellone-v16.html
       else if (mode === "remote" || role === "remote") view = "remote";
       else if (role === "host") view = "host";
 
-      if (!view) {
+      if (!view && role !== "player") {
         try {
           const saved = sessionStorage.getItem(viewStorageKey(room));
           if (saved && ["host", "tv", "remote", "player1", "player2", "player3", "player4", "split4g"].includes(saved)) {
@@ -1167,6 +1167,7 @@ cervellone-v16.html
       gameState.answers = {};
       gameState.lastBreakdown = [];
       gameState.lastSummary = null;
+      gameState.lastAnswerInfo = "";
       gameState.lastAnswerInfo = "";
       gameState.leaderboardRevealCount = 0;
       gameState.showScoresToPlayers = false;
@@ -1789,22 +1790,45 @@ cervellone-v16.html
       `;
     }
 
+    function getPlayerJoinUrl(slot) {
+      const base = location.href.split("?")[0];
+      return `${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${encodeURIComponent(slot)}`;
+    }
+
     function renderQrCode() {
       const el = document.getElementById("qrBox_site");
-      if (!el) return;
-      el.innerHTML = "";
-      const base = location.href.split("?")[0];
-      const url = `${base}?room=${encodeURIComponent(roomCode)}`;
-      if (window.QRCode) {
-        new QRCode(el, {
-          text: url,
-          width: 148,
-          height: 148,
-          colorDark: "#0b0f19",
-          colorLight: "#ffffff"
-        });
-      } else {
-        el.textContent = "QR";
+      if (el) {
+        el.innerHTML = "";
+        const base = location.href.split("?")[0];
+        const url = `${base}?room=${encodeURIComponent(roomCode)}`;
+        if (window.QRCode) {
+          new QRCode(el, {
+            text: url,
+            width: 148,
+            height: 148,
+            colorDark: "#0b0f19",
+            colorLight: "#ffffff"
+          });
+        } else {
+          el.textContent = "QR";
+        }
+      }
+      for (const slot of getPlayerSlots()) {
+        const box = document.getElementById(`qrBox_player_${slot}`);
+        if (!box) continue;
+        box.innerHTML = "";
+        const purl = getPlayerJoinUrl(slot);
+        if (window.QRCode) {
+          new QRCode(box, {
+            text: purl,
+            width: 96,
+            height: 96,
+            colorDark: "#0b0f19",
+            colorLight: "#ffffff"
+          });
+        } else {
+          box.textContent = "QR";
+        }
       }
     }
 
@@ -1858,13 +1882,24 @@ cervellone-v16.html
                 const ans = gameState.answers[`${gameState.roundSeq}:${slot}`];
                 return `
                   <div class="player-tile">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-                      <span class="dot ${online ? "online" : ""}"></span>
-                      <input value="${escapeHtml(p.name)}" onchange="renamePlayer(${slot}, this.value)" style="width:100%;padding:5px 8px;font-weight:700;" />
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                      <div class="score">${p.score} pt</div>
-                      <span class="muted">${ans ? `Risposto: ${ans.letter}` : "In attesa"}</span>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;">
+                      <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+                          <span class="dot ${online ? "online" : ""}"></span>
+                          <input value="${escapeHtml(p.name)}" onchange="renamePlayer(${slot}, this.value)" style="width:100%;padding:5px 8px;font-weight:700;" />
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                          <div class="score">${p.score} pt</div>
+                          <span class="muted">${ans ? `Risposto: ${ans.letter}` : "In attesa"}</span>
+                        </div>
+                      </div>
+                      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;">
+                        <div class="qr-box" id="qrBox_player_${slot}" style="min-width:104px;min-height:104px;padding:4px;"></div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                          <a href="${escapeHtml(getPlayerJoinUrl(slot))}" target="_blank" style="color:var(--accent);font-size:11px;text-decoration:none;">Link</a>
+                          <button type="button" onclick="copyPlayerLink(${slot}, this)" style="padding:2px 6px;font-size:10px;">Copia</button>
+                        </div>
+                      </div>
                     </div>
                     <div class="controls-row" style="margin-top:8px;">
                       <button onclick="manualScore(${slot}, 50)">+50</button>
@@ -1880,94 +1915,97 @@ cervellone-v16.html
             </div>
           </div>
 
-          <div class="grid-host">
-            <div>
-              <div class="card">
-                <h3>Presentatori / Librerie domande</h3>
-                <div class="controls-row" style="margin-bottom:10px;">
-                  <select id="bankSelect" onchange="selectBank(this.value)" style="min-width:190px;">
-                    ${gameState.questionBanks.map(b => `
-                      <option value="${escapeHtml(b.id)}" ${b.id === bank.id ? "selected" : ""}>${escapeHtml(b.name)} (${b.questions.length})</option>
-                    `).join("")}
-                  </select>
-                  <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome presentatore" style="width:190px;" oninput="syncBankNameLive(this.value)" onchange="renameActiveBank(this.value)" />
-                  <button class="ok" onclick="createNewBank()">+ Aggiungi presentatore</button>
-                  <button class="bad" onclick="requestDeleteActiveBank()" ${gameState.questionBanks.length <= 1 ? "disabled" : ""}>Rimuovi</button>
-                </div>
-                <div class="controls-row">
-                  <button onclick="exportQuestions()">Esporta libreria JSON</button>
-                  <button onclick="document.getElementById('importFile').click()">Importa in questa libreria</button>
-                  <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importQuestions(event)" />
-                </div>
-              </div>
-
-              <div class="card">
-                <h3>Crea domanda in "${escapeHtml(bank.name)}"</h3>
-                <div class="form-row">
-                  <label class="muted">Durata (sec) <input id="newQDur" type="number" value="15" min="5" max="120" style="width:100%" /></label>
-                </div>
-                <textarea id="newQText" rows="2" style="width:100%;margin-bottom:8px;" placeholder="Testo della domanda..."></textarea>
-                <div id="newQOpts">
-                  ${[0, 1, 2, 3].map(i => `
-                    <div class="form-row" style="align-items:center;">
-                      <input class="opt-text-input" placeholder="Opzione ${LETTERS[i]}" />
-                      <label class="muted"><input type="checkbox" class="opt-correct-chk" /> Risposta giusta</label>
-                    </div>
-                  `).join("")}
-                </div>
-                <button class="primary" onclick="addQuestionFromForm()">+ Aggiungi domanda</button>
-              </div>
-
-              <div class="card">
-                <h3>Domande in "${escapeHtml(bank.name)}" (${bank.questions.length})</h3>
-                <div class="q-list">
-                  ${bank.questions.length ? bank.questions.map((item, idx) => `
-                    <div class="q-item">
-                      <span><strong>${idx + 1}.</strong> ${escapeHtml(item.text)}</span>
-                      <div class="controls-row">
-                        <button onclick="openQuestion(${idx}, 'LIVE')">Avvia</button>
-                        <button class="bad" onclick="deleteQuestion(${idx})">×</button>
-                      </div>
-                    </div>
-                  `).join("") : `<div class="muted">Nessuna domanda in questa libreria.</div>`}
-                </div>
-              </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+              <h3 style="margin:0;">Presentatori / Librerie domande</h3>
+              <span class="badge">${bank.questions.length} domande pronte</span>
             </div>
-
-            <div>
-              <div class="card">
-                <h3>Punteggio automatico</h3>
-                <div class="form-row">
-                  <label class="muted">Base <input id="scBase" type="number" value="${gameState.scoring.basePoints}" style="width:100%" /></label>
-                  <label class="muted">Bonus max <input id="scBonus" type="number" value="${gameState.scoring.speedBonusMax}" style="width:100%" /></label>
-                </div>
-                <div class="form-row">
-                  <label class="muted">Malus errore <input id="scPenalty" type="number" value="${gameState.scoring.wrongPenalty}" style="width:100%" /></label>
-                  <label class="muted" style="display:flex;align-items:center;gap:6px;margin-top:16px;">
-                    <input id="scStartOnReveal" type="checkbox" ${gameState.scoring.startTimerOnReveal ? "checked" : ""} /> Timer su "Mostra risposte"
-                  </label>
-                </div>
-                <button onclick="saveScoring()">Salva regole</button>
-              </div>
-
-              <div class="card">
-                <h3>Password Regia</h3>
-                <div class="form-row">
-                  <input id="authPassInput" type="password" placeholder="Password Regia" value="${escapeHtml(auth.pass)}" />
-                  <button onclick="saveAuthCredentials()">Salva password</button>
-                </div>
-              </div>
-
-              <div class="card">
-                <h3>Connessione Supabase</h3>
-                <div class="form-row">
-                  <input id="sbUrlInput" placeholder="Project URL (https://xxxx.supabase.co)" value="${escapeHtml(sb.url)}" />
-                  <input id="sbKeyInput" placeholder="anon / publishable key" value="${escapeHtml(sb.anonKey)}" />
-                </div>
-                <button onclick="saveSupabaseConfig()">Salva e connetti</button>
-              </div>
+            <div class="controls-row" style="margin-bottom:10px;">
+              <select id="bankSelect" onchange="selectBank(this.value)" style="min-width:190px;">
+                ${gameState.questionBanks.map(b => `
+                  <option value="${escapeHtml(b.id)}" ${b.id === bank.id ? "selected" : ""}>${escapeHtml(b.name)} (${b.questions.length})</option>
+                `).join("")}
+              </select>
+              <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome presentatore" style="width:190px;" oninput="syncBankNameLive(this.value)" onchange="renameActiveBank(this.value)" />
+              <button class="ok" onclick="createNewBank()">+ Aggiungi presentatore</button>
+              <button class="bad" onclick="requestDeleteActiveBank()" ${gameState.questionBanks.length <= 1 ? "disabled" : ""}>Rimuovi</button>
+            </div>
+            <div class="controls-row">
+              <button onclick="exportQuestions()">Esporta libreria JSON</button>
+              <button onclick="document.getElementById('importFile').click()">Importa in questa libreria</button>
+              <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importQuestions(event)" />
             </div>
           </div>
+
+          <div class="card">
+            <h3>Crea domanda in "${escapeHtml(bank.name)}"</h3>
+            <div class="form-row">
+              <label class="muted">Durata (sec) <input id="newQDur" type="number" value="15" min="5" max="120" style="width:100%" /></label>
+            </div>
+            <textarea id="newQText" rows="2" style="width:100%;margin-bottom:8px;" placeholder="Testo della domanda..."></textarea>
+            <div id="newQOpts">
+              ${[0, 1, 2, 3].map(i => `
+                <div class="form-row" style="align-items:center;">
+                  <input class="opt-text-input" placeholder="Opzione ${LETTERS[i]}" />
+                  <label class="muted"><input type="checkbox" class="opt-correct-chk" /> Risposta giusta</label>
+                </div>
+              `).join("")}
+            </div>
+            <button class="primary" onclick="addQuestionFromForm()">+ Aggiungi domanda</button>
+          </div>
+
+          <div class="card">
+            <h3>Domande in "${escapeHtml(bank.name)}" (${bank.questions.length})</h3>
+            <div class="q-list">
+              ${bank.questions.length ? bank.questions.map((item, idx) => `
+                <div class="q-item">
+                  <span><strong>${idx + 1}.</strong> ${escapeHtml(item.text)}</span>
+                  <div class="controls-row">
+                    <button onclick="openQuestion(${idx}, 'LIVE')">Avvia</button>
+                    <button class="bad" onclick="deleteQuestion(${idx})">×</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="muted">Nessuna domanda in questa libreria.</div>`}
+            </div>
+          </div>
+
+          <details class="card">
+            <summary style="cursor:pointer;font-weight:700;">Punteggio automatico</summary>
+            <div style="margin-top:12px;">
+              <div class="form-row">
+                <label class="muted">Base <input id="scBase" type="number" value="${gameState.scoring.basePoints}" style="width:100%" /></label>
+                <label class="muted">Bonus max <input id="scBonus" type="number" value="${gameState.scoring.speedBonusMax}" style="width:100%" /></label>
+              </div>
+              <div class="form-row">
+                <label class="muted">Malus errore <input id="scPenalty" type="number" value="${gameState.scoring.wrongPenalty}" style="width:100%" /></label>
+                <label class="muted" style="display:flex;align-items:center;gap:6px;margin-top:16px;">
+                  <input id="scStartOnReveal" type="checkbox" ${gameState.scoring.startTimerOnReveal ? "checked" : ""} /> Timer su "Mostra risposte"
+                </label>
+              </div>
+              <button onclick="saveScoring()">Salva regole</button>
+            </div>
+          </details>
+
+          <details class="card">
+            <summary style="cursor:pointer;font-weight:700;">Password Regia</summary>
+            <div style="margin-top:12px;">
+              <div class="form-row">
+                <input id="authPassInput" type="password" placeholder="Password Regia" value="${escapeHtml(auth.pass)}" />
+                <button onclick="saveAuthCredentials()">Salva password</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="card">
+            <summary style="cursor:pointer;font-weight:700;">Connessione Supabase</summary>
+            <div style="margin-top:12px;">
+              <div class="form-row">
+                <input id="sbUrlInput" placeholder="Project URL (https://xxxx.supabase.co)" value="${escapeHtml(sb.url)}" />
+                <input id="sbKeyInput" placeholder="anon / publishable key" value="${escapeHtml(sb.anonKey)}" />
+              </div>
+              <button onclick="saveSupabaseConfig()">Salva e connetti</button>
+            </div>
+          </details>
         </div>
       `;
     }
@@ -2207,7 +2245,19 @@ cervellone-v16.html
       document.getElementById("roomInput").value = roomCode;
       document.getElementById("roleBadge").textContent = currentView.toUpperCase();
       const isPlayerView = currentView.startsWith("player") || currentView === "split4g";
-      document.getElementById("lastAnsBadge").textContent = (!isPlayerView && gameState.lastAnswerInfo) ? `· ${gameState.lastAnswerInfo}` : "";
+      const isLockedPlayerView = currentView.startsWith("player");
+      document.getElementById("lastAnsBadge").textContent = "";
+
+      const viewSelEl = document.getElementById("viewSelect");
+      const roomInpEl = document.getElementById("roomInput");
+      const roomLabelEl = roomInpEl ? roomInpEl.closest("label") : null;
+      const openTabBtnEl = document.getElementById("openPlayerTabBtn");
+      const netBadgeEl = document.getElementById("netBadge");
+
+      if (viewSelEl) viewSelEl.style.display = isLockedPlayerView ? "none" : "";
+      if (roomLabelEl) roomLabelEl.style.display = isLockedPlayerView ? "none" : "";
+      if (openTabBtnEl) openTabBtnEl.style.display = isLockedPlayerView ? "none" : "";
+      if (netBadgeEl) netBadgeEl.style.display = isLockedPlayerView ? "none" : "";
 
       const isHostAuthed = (currentView === "host" || currentView === "remote") && isRegiaAuthenticated();
       const setupBtn = document.getElementById("toggleSetupBtn");
@@ -2381,6 +2431,18 @@ cervellone-v16.html
       }
     };
 
+    window.copyPlayerLink = function (slot, btn) {
+      const url = getPlayerJoinUrl(slot);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = "OK";
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      }
+    };
+
     window.exportQuestions = function () {
       const bank = getActiveBank();
       const blob = new Blob([JSON.stringify(bank.questions, null, 2)], { type: "application/json" });
@@ -2416,6 +2478,7 @@ cervellone-v16.html
 
     document.getElementById("toggleSetupBtn").addEventListener("click", () => { backToSetup(); });
     document.getElementById("viewSelect").addEventListener("change", (e) => {
+      if (currentView.startsWith("player")) return;
       currentView = e.target.value;
       saveSelectedView(currentView, roomCode);
       syncUrlView(currentView, roomCode);
@@ -2488,4 +2551,4 @@ cervellone-v16.html
   </script>
 </body>
 </html>
-Visualizzazione di cervellone-v16.html.
+Visualizzazione di cervellone-v19.html.
