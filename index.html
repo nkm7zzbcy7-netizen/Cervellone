@@ -1,4 +1,4 @@
-cervellone-v13.html
+cervellone-v14.html
 100%
 <!DOCTYPE html>
 <html lang="it">
@@ -856,7 +856,7 @@ cervellone-v13.html
 
       async send(msg) {
         try {
-          if (msg.type === "STATE_SYNC" && this.isHost) {
+          if (msg.type === "STATE_SYNC" && (this.isHost || (currentView === "remote" && isRegiaAuthenticated()))) {
             await this.client.from("rooms").upsert({
               code: this.roomCode,
               state: msg.state,
@@ -1060,7 +1060,8 @@ cervellone-v13.html
       const sb = getSupabaseConfig();
       try {
         if (sb.url && sb.anonKey && window.supabase) {
-          transport = new SupabaseTransport(roomCode, sb, currentView === "host", handleRemoteMessage);
+          const canWriteRoom = currentView === "host" || (currentView === "remote" && isRegiaAuthenticated());
+          transport = new SupabaseTransport(roomCode, sb, canWriteRoom, handleRemoteMessage);
         } else {
           transport = new LocalTransport(roomCode, handleRemoteMessage);
         }
@@ -1077,7 +1078,7 @@ cervellone-v13.html
 
       if (msg.type === "STATE_SYNC" && msg.state) {
         const incoming = msg.state;
-        if (currentView === "host" && incoming.stateUpdatedAt && incoming.stateUpdatedAt <= lastHostBroadcastAt) {
+        if (currentView === "host" && !msg.force && incoming.stateUpdatedAt && incoming.stateUpdatedAt <= lastHostBroadcastAt) {
           return;
         }
         const incomingAnswers = incoming.answers || {};
@@ -1113,7 +1114,7 @@ cervellone-v13.html
               ? Math.min(gameState.remainingSec, incoming.remainingSec)
               : incoming.remainingSec
         };
-        if (currentView === "tv" && incoming.hostMode) {
+        if ((currentView === "tv" || currentView === "remote") && incoming.hostMode) {
           hostMode = incoming.hostMode;
         }
         persistOnly();
@@ -2138,6 +2139,7 @@ cervellone-v13.html
       const answeredCount = activeSlots.filter(s => !!gameState.answers[`${gameState.roundSeq}:${s}`]).length;
       const isLast = gameState.questionIndex + 1 >= bank.questions.length;
       const roundClosed = gameState.phase === "CLOSED";
+      const hasGameStarted = !!gameState.gameStarted && !!q;
 
       return `
         <div class="remote-shell">
@@ -2147,6 +2149,9 @@ cervellone-v13.html
           </div>
 
           <div class="remote-grid">
+            <button class="remote-btn primary" onclick="startGameLive()">
+              ${hasGameStarted ? "↻ Riavvia partita" : "▶ Avvia gioco"}
+            </button>
             <button class="remote-btn ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>
               Mostra risposte
             </button>
@@ -2163,6 +2168,7 @@ cervellone-v13.html
           </div>
 
           <div class="live-bar">
+            <button onclick="forceSyncNow()">↻ Forza sync</button>
             <button class="${gameState.showScoresToPlayers ? "ok" : ""}" onclick="togglePlayerScoresVisibility()">
               ${gameState.showScoresToPlayers ? "Punti visibili" : "Punti nascosti"}
             </button>
@@ -2217,6 +2223,27 @@ cervellone-v13.html
     window.handleRegiaLogin = handleRegiaLogin;
     window.logoutRegia = logoutRegia;
     window.saveAuthCredentials = saveAuthCredentials;
+
+    window.forceSyncNow = function () {
+      if (currentView === "remote" && !isRegiaAuthenticated()) return;
+      gameState.hostMode = hostMode;
+      gameState.stateUpdatedAt = Date.now();
+      persistOnly();
+      transport?.send({ type: "STATE_SYNC", state: gameState, force: true });
+      if (transport && transport.kind === "SUPABASE" && transport.client) {
+        transport.client
+          .from("rooms")
+          .select("state")
+          .eq("code", roomCode)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data && data.state) {
+              handleRemoteMessage({ type: "STATE_SYNC", state: data.state, force: true });
+            }
+          })
+          .catch(() => {});
+      }
+    };
 
     window.saveSupabaseConfig = function () {
       const url = document.getElementById("sbUrlInput").value.trim();
@@ -2411,7 +2438,22 @@ cervellone-v13.html
         transport?.send({ type: "PLAYER_HEARTBEAT", slot, clientId });
       }
     }, 8000);
+    setInterval(() => {
+      if (currentView === "tv" && transport && transport.kind === "SUPABASE" && transport.client) {
+        transport.client
+          .from("rooms")
+          .select("state")
+          .eq("code", roomCode)
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data && data.state) {
+              handleRemoteMessage({ type: "STATE_SYNC", state: data.state });
+            }
+          })
+          .catch(() => {});
+      }
+    }, 2500);
   </script>
 </body>
 </html>
-Visualizzazione di cervellone-v13.html.
+Visualizzazione di cervellone-v14.html.
