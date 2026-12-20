@@ -275,6 +275,28 @@ index.html
     .highlight-name { font-size: clamp(26px, 3.2vw, 38px); font-weight: 900; }
     .highlight-val { font-size: clamp(20px, 2.4vw, 28px); font-weight: 800; color: var(--accent); }
     .highlight-card.gold .highlight-val { color: #fde047; }
+    .round-stack { display: flex; flex-direction: column; gap: 12px; }
+    .round-row {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .round-row.top-pts { border-color: #facc15; background: rgba(250, 204, 21, 0.08); }
+    .round-row-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .round-row-name { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .round-tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 800; }
+    .round-tag.pts { background: rgba(250, 204, 21, 0.22); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.5); }
+    .round-tag.fast { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.5); }
+    .round-delta { font-size: 24px; font-weight: 900; }
+    .round-delta.pos { color: var(--ok); }
+    .round-delta.neg { color: var(--bad); }
+    .round-delta.zero { color: var(--muted); }
+    .round-bar { width: 100%; height: 12px; border-radius: 999px; background: #0f172a; overflow: hidden; border: 1px solid var(--border); }
+    .round-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #22c55e); transition: width 0.35s ease; }
 
     .players-grid-top {
       display: grid;
@@ -518,8 +540,7 @@ index.html
     };
 
     const DEFAULT_AUTH = {
-      user: "regia",
-      pass: "cervellone2026"
+      pass: "urrà"
     };
 
     const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -603,7 +624,6 @@ index.html
       try {
         const saved = JSON.parse(localStorage.getItem(authConfigKey()) || "{}");
         return {
-          user: (saved.user || DEFAULT_AUTH.user).trim(),
           pass: (saved.pass || DEFAULT_AUTH.pass).trim()
         };
       } catch {
@@ -619,15 +639,14 @@ index.html
 
     function handleRegiaLogin(ev) {
       ev.preventDefault();
-      const u = (document.getElementById("loginUserInput")?.value || "").trim();
       const p = (document.getElementById("loginPassInput")?.value || "").trim();
       const cfg = getAuthConfig();
-      if (u === cfg.user && p === cfg.pass) {
+      if (p === cfg.pass) {
         sessionStorage.setItem(sessionAuthKey(), "1");
         loginErrorMsg = "";
         render();
       } else {
-        loginErrorMsg = "Username o password non validi.";
+        loginErrorMsg = "Password non valida.";
         render();
       }
     }
@@ -639,14 +658,13 @@ index.html
     }
 
     function saveAuthCredentials() {
-      const u = (document.getElementById("authUserInput")?.value || "").trim();
       const p = (document.getElementById("authPassInput")?.value || "").trim();
-      if (!u || !p) {
-        alert("Inserisci sia username che password.");
+      if (!p) {
+        alert("Inserisci una password.");
         return;
       }
-      localStorage.setItem(authConfigKey(), JSON.stringify({ user: u, pass: p }));
-      alert("Credenziali Regia aggiornate.");
+      localStorage.setItem(authConfigKey(), JSON.stringify({ pass: p }));
+      alert("Password Regia aggiornata.");
     }
 
     class LocalTransport {
@@ -1339,13 +1357,10 @@ index.html
         <div class="modal-backdrop" style="position:static;background:transparent;backdrop-filter:none;min-height:calc(100dvh - 58px);">
           <form class="modal-box" onsubmit="handleRegiaLogin(event)">
             <h3>Accesso Regia / Presentatore</h3>
-            <p class="muted">Inserisci username e password per accedere alla regia e alle librerie.</p>
+            <p class="muted">Inserisci la password per accedere alla regia e alle librerie.</p>
             <div class="field-stack">
-              <label>Username
-                <input id="loginUserInput" type="text" autocomplete="username" placeholder="regia" required />
-              </label>
               <label>Password
-                <input id="loginPassInput" type="password" autocomplete="current-password" placeholder="••••••••" required />
+                <input id="loginPassInput" type="password" autocomplete="current-password" placeholder="Password" required />
               </label>
             </div>
             ${loginErrorMsg ? `<div class="err-msg">${escapeHtml(loginErrorMsg)}</div>` : ""}
@@ -1440,31 +1455,51 @@ index.html
       const isLast = gameState.questionIndex + 1 >= bank.questions.length;
       if (!sum) return renderHostLive();
 
+      const liveRows = sum.rows.map(r => ({
+        ...r,
+        name: gameState.players[r.slot]?.name || r.name
+      }));
+      const correctRows = liveRows.filter(r => !r.timedOut && r.isCorrect);
+      const fastestSlot = correctRows.length
+        ? [...correctRows].sort((a, b) => a.elapsedSec - b.elapsedSec)[0].slot
+        : null;
+      const maxDelta = Math.max(0, ...liveRows.map(r => Number(r.delta) || 0));
+      const topPtsSlot = maxDelta > 0
+        ? [...liveRows].sort((a, b) => b.delta - a.delta)[0].slot
+        : null;
+
+      const sortedRows = [...liveRows].sort((a, b) => b.delta - a.delta);
+
       return `
         <div class="round-result-stage">
-          <h1 class="lb-title">Esito del Round</h1>
-          <div class="highlight-grid">
-            <div class="highlight-card">
-              <div class="highlight-label">Più veloce (risposta corretta)</div>
-              <div class="highlight-name">${sum.fastestCorrect ? escapeHtml(sum.fastestCorrect.name) : "—"}</div>
-              <div class="highlight-val">${sum.fastestCorrect ? `${sum.fastestCorrect.elapsedSec}s` : "Nessuna corretta"}</div>
-            </div>
-            <div class="highlight-card gold">
-              <div class="highlight-label">Punteggio più alto del round</div>
-              <div class="highlight-name">${sum.highestScoreRow ? escapeHtml(sum.highestScoreRow.name) : "—"}</div>
-              <div class="highlight-val">${sum.highestScoreRow ? `${sum.highestScoreRow.delta >= 0 ? "+" : ""}${sum.highestScoreRow.delta} pt` : "0 pt"}</div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-bottom:0;">
-            <h3 style="font-size:18px;margin-bottom:12px;">Riepilogo squadre</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;">
-              ${sum.rows.map(r => `
-                <span class="pill-status" style="font-size:16px;padding:10px 16px;background:${r.timedOut ? "rgba(148,163,184,0.18)" : r.isCorrect ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)"};color:${r.timedOut ? "#cbd5e1" : r.isCorrect ? "#86efac" : "#fca5a5"};">
-                  ${escapeHtml(r.name)}: ${escapeHtml(r.letter)} ${r.timedOut ? "(tempo scaduto)" : `(${r.delta >= 0 ? "+" : ""}${r.delta} pt · ${r.elapsedSec}s)`}
-                </span>
-              `).join("")}
-            </div>
+          <h1 class="lb-title">Esito del Round (solo questa domanda)</h1>
+          <div class="round-stack">
+            ${sortedRows.map(r => {
+              const isTopPts = topPtsSlot === r.slot;
+              const isFastest = fastestSlot === r.slot;
+              const pct = maxDelta > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, r.delta) / maxDelta) * 100))) : 0;
+              const deltaCls = r.delta > 0 ? "pos" : r.delta < 0 ? "neg" : "zero";
+              const deltaTxt = `${r.delta > 0 ? "+" : ""}${r.delta} pt`;
+              const metaTxt = r.timedOut ? "Tempo scaduto" : `Risposta ${r.letter} · ${r.elapsedSec}s`;
+              return `
+                <div class="round-row ${isTopPts ? "top-pts" : ""}">
+                  <div class="round-row-top">
+                    <div class="round-row-name">
+                      <span>${escapeHtml(r.name)}</span>
+                      ${isTopPts ? `<span class="round-tag pts">★ Più punti</span>` : ""}
+                      ${isFastest ? `<span class="round-tag fast">⚡ Più veloce (${r.elapsedSec}s)</span>` : ""}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:14px;">
+                      <span class="muted" style="font-size:15px;">${escapeHtml(metaTxt)}</span>
+                      <span class="round-delta ${deltaCls}">${deltaTxt}</span>
+                    </div>
+                  </div>
+                  <div class="round-bar">
+                    <div class="round-bar-fill" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
           </div>
 
           <div class="live-bar" style="justify-content:center;margin-top:8px;">
@@ -1541,24 +1576,22 @@ index.html
       `;
     }
 
-    function renderQrCodes() {
+    function renderQrCode() {
+      const el = document.getElementById("qrBox_site");
+      if (!el) return;
+      el.innerHTML = "";
       const base = location.href.split("?")[0];
-      for (const s of [1, 2, 3, 4]) {
-        const el = document.getElementById(`qrBox_${s}`);
-        if (!el) continue;
-        el.innerHTML = "";
-        const url = `${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}`;
-        if (window.QRCode) {
-          new QRCode(el, {
-            text: url,
-            width: 100,
-            height: 100,
-            colorDark: "#0b0f19",
-            colorLight: "#ffffff"
-          });
-        } else {
-          el.textContent = "QR";
-        }
+      const url = `${base}?room=${encodeURIComponent(roomCode)}`;
+      if (window.QRCode) {
+        new QRCode(el, {
+          text: url,
+          width: 148,
+          height: 148,
+          colorDark: "#0b0f19",
+          colorLight: "#ffffff"
+        });
+      } else {
+        el.textContent = "QR";
       }
     }
 
@@ -1583,21 +1616,15 @@ index.html
             </div>
           </div>
 
-          <div class="card">
-            <h3 style="margin:0 0 4px;">Accesso Squadre con QR Code</h3>
-            <div class="muted">Ogni squadra può inquadrare il proprio QR per aprire direttamente la propria schermata di risposta.</div>
-            <div class="qr-grid">
-              ${[1, 2, 3, 4].map(s => {
-                const url = `${base}?room=${encodeURIComponent(roomCode)}&role=player&slot=${s}`;
-                return `
-                  <div class="qr-tile">
-                    <div style="font-weight:800;">${escapeHtml(gameState.players[s].name)}</div>
-                    <div class="qr-box" id="qrBox_${s}"></div>
-                    <a href="${url}" target="_blank" style="color:var(--accent);font-size:12px;text-decoration:none;">Apri link</a>
-                  </div>
-                `;
-              }).join("")}
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+            <div>
+              <h3 style="margin:0 0 4px;">QR Code Accesso Stanza</h3>
+              <div class="muted">Un solo QR per aprire il sito sulla stanza <strong>${escapeHtml(roomCode)}</strong>.</div>
+              <div style="margin-top:8px;">
+                <a href="${base}?room=${encodeURIComponent(roomCode)}" target="_blank" style="color:var(--accent);font-size:13px;text-decoration:none;">${escapeHtml(base)}?room=${escapeHtml(roomCode)}</a>
+              </div>
             </div>
+            <div class="qr-box" id="qrBox_site" style="min-width:164px;min-height:164px;"></div>
           </div>
 
           <div class="card">
@@ -1704,12 +1731,11 @@ index.html
               </div>
 
               <div class="card">
-                <h3>Credenziali Regia</h3>
+                <h3>Password Regia</h3>
                 <div class="form-row">
-                  <input id="authUserInput" placeholder="Username Regia" value="${escapeHtml(auth.user)}" />
                   <input id="authPassInput" type="password" placeholder="Password Regia" value="${escapeHtml(auth.pass)}" />
+                  <button onclick="saveAuthCredentials()">Salva password</button>
                 </div>
-                <button onclick="saveAuthCredentials()">Salva credenziali</button>
               </div>
 
               <div class="card">
@@ -1815,7 +1841,7 @@ index.html
           root.innerHTML = buildLeaderboardHtml();
         } else {
           root.innerHTML = renderHostSetup();
-          renderQrCodes();
+          renderQrCode();
         }
       } else if (currentView === "split4g") {
         root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
