@@ -606,15 +606,51 @@ index.html
       return id;
     }
 
+    const viewStorageKey = (code) => `cervellone_view_${(code || "CERV42").toUpperCase()}`;
+
+    function saveSelectedView(view, code = roomCode) {
+      try {
+        sessionStorage.setItem(viewStorageKey(code), view);
+      } catch {}
+    }
+
+    function syncUrlView(view, code = roomCode) {
+      try {
+        const u = new URL(location.href);
+        u.searchParams.set("room", (code || "CERV42").toUpperCase());
+        if (view.startsWith("player")) {
+          u.searchParams.set("role", "player");
+          u.searchParams.set("slot", view.replace("player", ""));
+        } else if (view === "split4g") {
+          u.searchParams.set("role", "split4g");
+          u.searchParams.delete("slot");
+        } else {
+          u.searchParams.delete("role");
+          u.searchParams.delete("slot");
+        }
+        history.replaceState(null, "", u.toString());
+      } catch {}
+    }
+
     function parseUrlDefaults() {
       const p = new URLSearchParams(location.search);
       const role = p.get("role");
       const slot = p.get("slot");
-      const room = p.get("room");
-      let view = "host";
+      const room = (p.get("room") || "CERV42").toUpperCase();
+      let view = null;
       if (role === "player" && ["1", "2", "3", "4"].includes(slot)) view = "player" + slot;
-      if (role === "split4g") view = "split4g";
-      return { view, room: (room || "CERV42").toUpperCase() };
+      else if (role === "split4g") view = "split4g";
+      else if (role === "host") view = "host";
+
+      if (!view) {
+        try {
+          const saved = sessionStorage.getItem(viewStorageKey(room));
+          if (saved && ["host", "player1", "player2", "player3", "player4", "split4g"].includes(saved)) {
+            view = saved;
+          }
+        } catch {}
+      }
+      return { view: view || "host", room };
     }
 
     const authConfigKey = () => "cervellone_regia_auth";
@@ -946,20 +982,35 @@ index.html
         const incomingAnswers = incoming.answers || {};
         const sameRound = incoming.roundSeq === gameState.roundSeq;
 
+        const hostLockedClosed = currentView === "host" && sameRound && gameState.phase === "CLOSED";
         const mergedAnswers = (currentView === "host" && sameRound)
           ? { ...incomingAnswers, ...gameState.answers }
           : { ...incomingAnswers };
 
+        const effectivePhase = hostLockedClosed ? "CLOSED" : incoming.phase;
+        const effectiveTimerRunning = hostLockedClosed ? false : !!incoming.timerRunning;
+        const effectiveStartedAt = hostLockedClosed ? null : incoming.startedAt;
+        const effectiveSummary = hostLockedClosed ? (gameState.lastSummary || incoming.lastSummary) : incoming.lastSummary;
+        const effectiveBreakdown = hostLockedClosed ? (gameState.lastBreakdown || incoming.lastBreakdown) : incoming.lastBreakdown;
+
         gameState = {
           ...gameState,
           ...incoming,
+          phase: effectivePhase,
+          timerRunning: effectiveTimerRunning,
+          startedAt: effectiveStartedAt,
+          optionsRevealed: hostLockedClosed ? true : incoming.optionsRevealed,
+          lastSummary: effectiveSummary,
+          lastBreakdown: effectiveBreakdown,
           players: (currentView === "host" && sameRound)
             ? gameState.players
             : { ...gameState.players, ...(incoming.players || {}) },
           answers: mergedAnswers,
-          remainingSec: (sameRound && gameState.timerRunning)
-            ? Math.min(gameState.remainingSec, incoming.remainingSec)
-            : incoming.remainingSec
+          remainingSec: hostLockedClosed
+            ? gameState.remainingSec
+            : (sameRound && gameState.timerRunning)
+              ? Math.min(gameState.remainingSec, incoming.remainingSec)
+              : incoming.remainingSec
         };
         persistOnly();
         render();
@@ -1141,7 +1192,13 @@ index.html
     }
 
     function closeRound() {
+      if (gameState.phase === "CLOSED" && !gameState.timerRunning && gameState.lastSummary) {
+        activeModal = null;
+        render();
+        return;
+      }
       gameState.timerRunning = false;
+      gameState.startedAt = null;
       gameState.phase = "CLOSED";
       gameState.optionsRevealed = true;
       timerWasRunningBeforeModal = false;
@@ -1286,7 +1343,7 @@ index.html
     }
 
     function tickTimer() {
-      if (currentView !== "host" || !gameState.timerRunning || !gameState.startedAt) return;
+      if (currentView !== "host" || gameState.phase === "CLOSED" || !gameState.timerRunning || !gameState.startedAt) return;
       const elapsed = (Date.now() - gameState.startedAt) / 1000;
       const rem = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
       gameState.remainingSec = rem;
@@ -1997,12 +2054,21 @@ index.html
     document.getElementById("toggleSetupBtn").addEventListener("click", () => { backToSetup(); });
     document.getElementById("viewSelect").addEventListener("change", (e) => {
       currentView = e.target.value;
+      saveSelectedView(currentView, roomCode);
+      syncUrlView(currentView, roomCode);
       initTransport();
       registerPlayerSlot();
       render();
     });
     document.getElementById("roomInput").addEventListener("change", (e) => {
       roomCode = (e.target.value || "CERV42").toUpperCase();
+      try {
+        const savedView = sessionStorage.getItem(viewStorageKey(roomCode));
+        if (savedView && ["host", "player1", "player2", "player3", "player4", "split4g"].includes(savedView)) {
+          currentView = savedView;
+        }
+      } catch {}
+      syncUrlView(currentView, roomCode);
       gameState = loadState();
       initTransport();
       registerPlayerSlot();
