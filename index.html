@@ -103,6 +103,7 @@
       gap: 18px;
       min-height: calc(100dvh - 58px);
       justify-content: space-between;
+      position: relative;
     }
     .live-meta {
       display: flex;
@@ -134,28 +135,66 @@
       flex: 1;
     }
     .live-opt {
-      padding: 24px 28px;
+      padding: 22px 26px;
       border-radius: 20px;
       background: var(--panel);
       border: 3px solid var(--border);
       display: flex;
-      align-items: center;
-      gap: 20px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
       font-size: clamp(22px, 2.8vw, 34px);
       font-weight: 800;
-      min-height: 120px;
+      min-height: 132px;
       line-height: 1.2;
+      position: relative;
+      overflow: hidden;
+    }
+    .live-opt-top {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
     }
     .live-opt.correct {
       border-color: var(--ok);
-      background: rgba(34, 197, 94, 0.22);
+      background: rgba(34, 197, 94, 0.18);
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
     }
     .live-opt.wrong {
       border-color: var(--bad);
-      background: rgba(239, 68, 68, 0.14);
-      opacity: 0.72;
+      background: rgba(239, 68, 68, 0.12);
+      opacity: 0.85;
     }
+    .opt-pct-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .opt-pct-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(16px, 1.8vw, 22px);
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+    .opt-pct-bar {
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      overflow: hidden;
+    }
+    .opt-pct-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .opt-pct-fill.correct { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .opt-pct-fill.wrong { background: linear-gradient(90deg, #dc2626, #f87171); }
+
     .opt-letter {
       width: 64px;
       height: 64px;
@@ -196,6 +235,43 @@
       background: linear-gradient(90deg, var(--ok), var(--warn), var(--bad));
       transition: width 0.15s linear;
     }
+
+    /* SCHERMATA PIU' VELOCE & PUNTEGGI ROUND */
+    .round-result-stage {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-height: calc(100dvh - 58px);
+      justify-content: center;
+    }
+    .highlight-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 720px) { .highlight-grid { grid-template-columns: 1fr; } }
+    .highlight-card {
+      padding: 24px 28px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: center;
+    }
+    .highlight-card.gold {
+      border-color: #facc15;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(19, 26, 43, 0.95));
+    }
+    .highlight-label { font-size: 16px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .highlight-name { font-size: clamp(26px, 3.2vw, 38px); font-weight: 900; }
+    .highlight-val { font-size: clamp(20px, 2.4vw, 28px); font-weight: 800; color: var(--accent); }
+    .highlight-card.gold .highlight-val { color: #fde047; }
 
     .players-grid-top {
       display: grid;
@@ -325,6 +401,8 @@
       border: 2px solid var(--border);
       font-size: clamp(22px, 3vw, 34px);
       font-weight: 850;
+    }
+    .lb-row.is-new {
       animation: popIn 0.35s ease;
     }
     .lb-row.rank-1 {
@@ -339,11 +417,13 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* MODALI */
+    /* MODALI CON SFONDO OSCURATO E BLUR */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: grid;
       place-items: center;
       z-index: 100;
@@ -353,18 +433,18 @@
       width: 100%;
       max-width: 460px;
       background: var(--panel);
-      border: 1px solid var(--border);
+      border: 2px solid var(--border);
       border-radius: 18px;
-      padding: 22px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
     }
-    .modal-box h3 { margin: 0 0 8px; font-size: 20px; }
+    .modal-box h3 { margin: 0 0 8px; font-size: 22px; }
     .modal-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       justify-content: flex-end;
-      margin-top: 18px;
+      margin-top: 20px;
     }
   </style>
 </head>
@@ -625,8 +705,11 @@
     let currentView = urlCfg.view;
     let roomCode = urlCfg.room;
     const clientId = getClientId();
-    let hostMode = "SETUP"; // "SETUP" | "LIVE" | "LEADERBOARD"
-    let activeModal = null; // null | "CLOSE_ROUND" | "RESET_POINTS"
+    let hostMode = "SETUP"; // "SETUP" | "LIVE" | "ROUND_RESULT" | "LEADERBOARD"
+    let activeModal = null; // null | "CLOSE_ROUND" | "RESET_POINTS" | "DELETE_BANK"
+    let timerWasRunningBeforeModal = false;
+    let lastLbRenderedCount = 0;
+    let lastHostBroadcastAt = 0;
 
     const stateKey = () => `cervellone_state_${roomCode}`;
     const sbConfigKey = () => "cervellone_sb_config";
@@ -669,7 +752,8 @@
         lastBreakdown: [],
         lastSummary: null,
         lastAnswerInfo: "",
-        leaderboardRevealCount: 0
+        leaderboardRevealCount: 0,
+        stateUpdatedAt: Date.now()
       };
     }
 
@@ -716,6 +800,8 @@
     }
 
     function broadcastState() {
+      gameState.stateUpdatedAt = Date.now();
+      lastHostBroadcastAt = gameState.stateUpdatedAt;
       persistOnly();
       transport?.send({ type: "STATE_SYNC", state: gameState });
     }
@@ -742,6 +828,10 @@
 
       if (msg.type === "STATE_SYNC" && msg.state) {
         const incoming = msg.state;
+        // Ignora l'eco del proprio STATE_SYNC sull'Host per evitare flash/doppi render
+        if (currentView === "host" && incoming.stateUpdatedAt && incoming.stateUpdatedAt === lastHostBroadcastAt) {
+          return;
+        }
         const incomingAnswers = incoming.answers || {};
         const sameRound = incoming.roundSeq === gameState.roundSeq;
 
@@ -853,12 +943,36 @@
       render();
     }
 
+    function openCloseRoundModal() {
+      // Ferma subito il timer quando si preme Chiudi round
+      timerWasRunningBeforeModal = gameState.timerRunning;
+      if (gameState.timerRunning) {
+        const elapsed = (Date.now() - (gameState.startedAt || Date.now())) / 1000;
+        gameState.remainingSec = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
+        gameState.timerRunning = false;
+        broadcastState();
+      }
+      activeModal = "CLOSE_ROUND";
+      render();
+    }
+
+    function cancelCloseRoundModal() {
+      activeModal = null;
+      // Riprende il timer dal tempo residuo se prima stava scorrendo
+      if (timerWasRunningBeforeModal && gameState.phase === "OPTIONS_REVEALED" && gameState.remainingSec > 0) {
+        gameState.timerRunning = true;
+        gameState.startedAt = Date.now() - ((gameState.durationSec - gameState.remainingSec) * 1000);
+        broadcastState();
+      }
+      timerWasRunningBeforeModal = false;
+      render();
+    }
+
     function buildRoundSummary(roundSeq) {
       const q = getCurrentQuestion();
       const letters = q ? q.options.map(o => o.letter) : ["A", "B", "C", "D"];
       const counts = {};
-      const votersByLetter = {};
-      letters.forEach(l => { counts[l] = 0; votersByLetter[l] = []; });
+      letters.forEach(l => { counts[l] = 0; });
 
       let totalAnswers = 0;
       const rows = [];
@@ -869,12 +983,8 @@
         const ans = gameState.answers[`${roundSeq}:${slot}`];
         if (ans) {
           totalAnswers += 1;
-          if (counts[ans.letter] === undefined) {
-            counts[ans.letter] = 0;
-            votersByLetter[ans.letter] = [];
-          }
+          if (counts[ans.letter] === undefined) counts[ans.letter] = 0;
           counts[ans.letter] += 1;
-          votersByLetter[ans.letter].push({ slot, name: p.name, elapsedSec: ans.elapsedSec });
           rows.push({
             slot,
             name: p.name,
@@ -906,26 +1016,38 @@
           text: opt?.text || "",
           isCorrect: !!opt?.isCorrect,
           count,
-          pct,
-          voters: votersByLetter[letter] || []
+          pct
         };
       });
 
-      return { totalAnswers, optionStats, rows };
+      const correctRows = rows.filter(r => !r.timedOut && r.isCorrect);
+      const fastestCorrect = correctRows.length
+        ? [...correctRows].sort((a, b) => a.elapsedSec - b.elapsedSec)[0]
+        : null;
+      const highestScoreRow = rows.filter(r => !r.timedOut).length
+        ? [...rows.filter(r => !r.timedOut)].sort((a, b) => b.delta - a.delta)[0]
+        : null;
+
+      return { totalAnswers, optionStats, rows, fastestCorrect, highestScoreRow };
     }
 
-    function closeRound(returnToSetup = false) {
+    function closeRound() {
       gameState.timerRunning = false;
       gameState.phase = "CLOSED";
       gameState.optionsRevealed = true;
+      timerWasRunningBeforeModal = false;
 
       const summary = buildRoundSummary(gameState.roundSeq);
       gameState.lastBreakdown = summary.rows;
       gameState.lastSummary = summary;
 
-      if (returnToSetup) hostMode = "SETUP";
       activeModal = null;
       broadcastState();
+      render();
+    }
+
+    function openRoundResultScreen() {
+      hostMode = "ROUND_RESULT";
       render();
     }
 
@@ -933,6 +1055,7 @@
       gameState.timerRunning = false;
       hostMode = "LEADERBOARD";
       gameState.leaderboardRevealCount = 1;
+      lastLbRenderedCount = 0;
       broadcastState();
       render();
     }
@@ -941,14 +1064,14 @@
       const total = [1, 2, 3, 4].filter(s => gameState.players[s].active).length || 4;
       gameState.leaderboardRevealCount = Math.min(total, (gameState.leaderboardRevealCount || 0) + 1);
       broadcastState();
-      render();
+      updateLeaderboardIncremental();
     }
 
     function revealAllRanks() {
       const total = [1, 2, 3, 4].filter(s => gameState.players[s].active).length || 4;
       gameState.leaderboardRevealCount = total;
       broadcastState();
-      render();
+      updateLeaderboardIncremental();
     }
 
     function backToSetup() {
@@ -970,7 +1093,6 @@
       const opt = q.options.find(o => o.letter === letter);
       if (!opt) return;
 
-      // Tempo calcolato sempre sull'orologio dell'Host (zero clock skew)
       const hostNow = Date.now();
       const startedAt = Number(gameState.startedAt) || hostNow;
       const elapsedSec = Math.max(0, Math.min(gameState.durationSec, (hostNow - startedAt) / 1000));
@@ -996,7 +1118,7 @@
 
       const activeSlots = [1, 2, 3, 4].filter(s => gameState.players[s].active);
       if (activeSlots.every(s => !!gameState.answers[`${roundSeq}:${s}`])) {
-        closeRound(false);
+        closeRound();
       } else {
         broadcastState();
         render();
@@ -1027,13 +1149,39 @@
       render();
     }
 
+    function requestDeleteActiveBank() {
+      if (gameState.questionBanks.length <= 1) {
+        alert("Devi mantenere almeno un presentatore / libreria.");
+        return;
+      }
+      const bank = getActiveBank();
+      if (bank.questions.length > 0) {
+        activeModal = "DELETE_BANK";
+        render();
+      } else {
+        confirmDeleteActiveBank();
+      }
+    }
+
+    function confirmDeleteActiveBank() {
+      if (gameState.questionBanks.length <= 1) return;
+      const idx = gameState.questionBanks.findIndex(b => b.id === gameState.activeBankId);
+      if (idx !== -1) gameState.questionBanks.splice(idx, 1);
+      gameState.activeBankId = gameState.questionBanks[0].id;
+      getActiveBank();
+      gameState.questionIndex = -1;
+      activeModal = null;
+      broadcastState();
+      render();
+    }
+
     function tickTimer() {
       if (currentView !== "host" || !gameState.timerRunning || !gameState.startedAt) return;
       const elapsed = (Date.now() - gameState.startedAt) / 1000;
       const rem = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
       gameState.remainingSec = rem;
       if (rem <= 0) {
-        closeRound(false);
+        closeRound();
         return;
       }
       const fill = document.getElementById("timerFill");
@@ -1056,11 +1204,10 @@
           <div class="modal-backdrop">
             <div class="modal-box">
               <h3>Chiudere il round?</h3>
-              <p class="muted">Scegli se chiudere il round restando sulla schermata TV oppure tornare subito alla Regia.</p>
+              <p class="muted">Il timer è in pausa. Confermi di voler chiudere il round adesso?</p>
               <div class="modal-actions">
-                <button onclick="activeModal=null;render();">Annulla</button>
-                <button class="warn" onclick="closeRound(false)">Chiudi e resta su Live</button>
-                <button class="primary" onclick="closeRound(true)">Chiudi e torna a Regia</button>
+                <button onclick="cancelCloseRoundModal()">Annulla</button>
+                <button class="primary" onclick="closeRound()">Conferma</button>
               </div>
             </div>
           </div>
@@ -1078,43 +1225,140 @@
             </div>
           </div>
         `;
+      } else if (activeModal === "DELETE_BANK") {
+        const bank = getActiveBank();
+        root.innerHTML = `
+          <div class="modal-backdrop">
+            <div class="modal-box">
+              <h3>Rimuovere "${escapeHtml(bank.name)}"?</h3>
+              <p class="muted">Questa libreria contiene ${bank.questions.length} domande. Confermi l'eliminazione?</p>
+              <div class="modal-actions">
+                <button onclick="activeModal=null;render();">Annulla</button>
+                <button class="bad" onclick="confirmDeleteActiveBank()">Rimuovi</button>
+              </div>
+            </div>
+          </div>
+        `;
       }
     }
 
-    function renderLeaderboard() {
+    function getLeaderboardSortedData() {
       const sortedAsc = [1, 2, 3, 4]
         .map(s => gameState.players[s])
         .filter(p => p && p.active)
         .sort((a, b) => a.score - b.score);
-
       const total = sortedAsc.length;
       const shownCount = Math.max(0, Math.min(total, gameState.leaderboardRevealCount || 0));
-      const revealed = sortedAsc.slice(0, shownCount);
+      return { sortedAsc, total, shownCount };
+    }
 
+    function buildLeaderboardHtml() {
+      const { sortedAsc, total, shownCount } = getLeaderboardSortedData();
+      const revealed = sortedAsc.slice(0, shownCount);
+      lastLbRenderedCount = shownCount;
       return `
         <div class="leaderboard-stage">
           <h1 class="lb-title">Classifica Finale</h1>
-          <div class="muted" style="text-align:center;font-size:18px;">
+          <div class="muted" id="lbCounter" style="text-align:center;font-size:18px;">
             Posizioni rivelate: <strong>${shownCount} / ${total}</strong> (dal punteggio più basso al 1° posto)
           </div>
-          <div class="lb-list">
+          <div class="lb-list" id="lbList">
             ${revealed.slice().reverse().map(p => {
               const rank = total - sortedAsc.findIndex(x => x.slot === p.slot);
               const cls = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
               return `
-                <div class="lb-row ${cls}">
+                <div class="lb-row ${cls}" data-slot="${p.slot}">
                   <span>#${rank} · ${escapeHtml(p.name)}</span>
                   <span style="color:var(--accent);">${p.score} pt</span>
                 </div>
               `;
             }).join("")}
           </div>
-          <div class="live-bar" style="justify-content:center;margin-top:10px;">
+          <div class="live-bar" id="lbControls" style="justify-content:center;margin-top:10px;">
             ${shownCount < total ? `
               <button class="primary" onclick="revealNextRank()">Rivela prossimo</button>
               <button class="ok" onclick="revealAllRanks()">Mostra tutta</button>
             ` : ""}
             <button onclick="backToSetup()">Torna a Regia</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateLeaderboardIncremental() {
+      const list = document.getElementById("lbList");
+      if (!list) { render(); return; }
+      const { sortedAsc, total, shownCount } = getLeaderboardSortedData();
+      const counter = document.getElementById("lbCounter");
+      if (counter) {
+        counter.innerHTML = `Posizioni rivelate: <strong>${shownCount} / ${total}</strong> (dal punteggio più basso al 1° posto)`;
+      }
+      // Aggiunge solo le righe nuove in cima senza ri-animare quelle già presenti
+      for (let i = lastLbRenderedCount; i < shownCount; i++) {
+        const p = sortedAsc[i];
+        const rank = total - i;
+        const cls = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
+        const row = document.createElement("div");
+        row.className = `lb-row is-new ${cls}`;
+        row.dataset.slot = String(p.slot);
+        row.innerHTML = `
+          <span>#${rank} · ${escapeHtml(p.name)}</span>
+          <span style="color:var(--accent);">${p.score} pt</span>
+        `;
+        list.prepend(row);
+      }
+      lastLbRenderedCount = shownCount;
+      const controls = document.getElementById("lbControls");
+      if (controls) {
+        controls.innerHTML = `
+          ${shownCount < total ? `
+            <button class="primary" onclick="revealNextRank()">Rivela prossimo</button>
+            <button class="ok" onclick="revealAllRanks()">Mostra tutta</button>
+          ` : ""}
+          <button onclick="backToSetup()">Torna a Regia</button>
+        `;
+      }
+    }
+
+    function renderRoundResultScreen() {
+      const bank = getActiveBank();
+      const sum = gameState.lastSummary;
+      const isLast = gameState.questionIndex + 1 >= bank.questions.length;
+      if (!sum) return renderHostLive();
+
+      return `
+        <div class="round-result-stage">
+          <h1 class="lb-title">Esito del Round</h1>
+          <div class="highlight-grid">
+            <div class="highlight-card">
+              <div class="highlight-label">Più veloce (risposta corretta)</div>
+              <div class="highlight-name">${sum.fastestCorrect ? escapeHtml(sum.fastestCorrect.name) : "—"}</div>
+              <div class="highlight-val">${sum.fastestCorrect ? `${sum.fastestCorrect.elapsedSec}s` : "Nessuna corretta"}</div>
+            </div>
+            <div class="highlight-card gold">
+              <div class="highlight-label">Punteggio più alto del round</div>
+              <div class="highlight-name">${sum.highestScoreRow ? escapeHtml(sum.highestScoreRow.name) : "—"}</div>
+              <div class="highlight-val">${sum.highestScoreRow ? `${sum.highestScoreRow.delta >= 0 ? "+" : ""}${sum.highestScoreRow.delta} pt` : "0 pt"}</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <h3 style="font-size:18px;margin-bottom:12px;">Riepilogo squadre</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              ${sum.rows.map(r => `
+                <span class="pill-status" style="font-size:16px;padding:10px 16px;background:${r.timedOut ? "rgba(148,163,184,0.18)" : r.isCorrect ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)"};color:${r.timedOut ? "#cbd5e1" : r.isCorrect ? "#86efac" : "#fca5a5"};">
+                  ${escapeHtml(r.name)}: ${escapeHtml(r.letter)} ${r.timedOut ? "(tempo scaduto)" : `(${r.delta >= 0 ? "+" : ""}${r.delta} pt · ${r.elapsedSec}s)`}
+                </span>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="live-bar" style="justify-content:center;margin-top:8px;">
+            <button onclick="hostMode='LIVE';render();">← Torna alle percentuali</button>
+            ${!isLast
+              ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')">Prossima domanda →</button>`
+              : `<button class="primary" onclick="openLeaderboard()">Mostra classifica finale</button>`
+            }
           </div>
         </div>
       `;
@@ -1127,6 +1371,7 @@
       const answeredCount = activeSlots.filter(s => !!gameState.answers[`${gameState.roundSeq}:${s}`]).length;
       const pct = gameState.durationSec > 0 ? Math.max(0, (gameState.remainingSec / gameState.durationSec) * 100) : 0;
       const isLast = gameState.questionIndex + 1 >= bank.questions.length;
+      const sum = gameState.phase === "CLOSED" ? gameState.lastSummary : null;
 
       return `
         <div class="live-stage">
@@ -1139,49 +1384,45 @@
 
           ${q && gameState.optionsRevealed ? `
             <div class="live-options">
-              ${q.options.map(o => `
-                <div class="live-opt ${gameState.phase === "CLOSED" ? (o.isCorrect ? "correct" : "wrong") : ""}">
-                  <span class="opt-letter">${escapeHtml(o.letter)}</span>
-                  <span>${escapeHtml(o.text)}</span>
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
-
-          ${gameState.phase === "CLOSED" && gameState.lastSummary ? `
-            <div class="card" style="margin-bottom:0;">
-              <h3 style="font-size:18px;">Esito del round (${gameState.lastSummary.totalAnswers} risposte)</h3>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;">
-                ${gameState.lastSummary.optionStats.map(st => `
-                  <div style="background:var(--panel-2);border:2px solid ${st.isCorrect ? "var(--ok)" : "var(--border)"};border-radius:12px;padding:12px;">
-                    <div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:18px;">
-                      <span>${escapeHtml(st.letter)} ${st.isCorrect ? "✓" : ""}</span>
-                      <span>${st.pct}% (${st.count})</span>
+              ${q.options.map(o => {
+                const st = sum ? sum.optionStats.find(x => x.letter === o.letter) : null;
+                const optPct = st ? st.pct : 0;
+                const stateCls = gameState.phase === "CLOSED" ? (o.isCorrect ? "correct" : "wrong") : "";
+                return `
+                  <div class="live-opt ${stateCls}">
+                    <div class="live-opt-top">
+                      <span class="opt-letter">${escapeHtml(o.letter)}</span>
+                      <span>${escapeHtml(o.text)}</span>
                     </div>
-                    <div class="muted" style="margin-top:4px;font-size:14px;">
-                      ${st.voters.length ? st.voters.map(v => `${escapeHtml(v.name)} (${v.elapsedSec}s)`).join(", ") : "Nessuno"}
-                    </div>
+                    ${gameState.phase === "CLOSED" ? `
+                      <div class="opt-pct-wrap">
+                        <div class="opt-pct-label">
+                          <span>${o.isCorrect ? "Risposta corretta" : ""}</span>
+                          <span>${optPct}%</span>
+                        </div>
+                        <div class="opt-pct-bar">
+                          <div class="opt-pct-fill ${o.isCorrect ? "correct" : "wrong"}" style="width:${optPct}%"></div>
+                        </div>
+                      </div>
+                    ` : ""}
                   </div>
-                `).join("")}
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                ${gameState.lastSummary.rows.map(r => `
-                  <span class="pill-status" style="background:${r.timedOut ? "rgba(148,163,184,0.18)" : r.isCorrect ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)"};color:${r.timedOut ? "#cbd5e1" : r.isCorrect ? "#86efac" : "#fca5a5"};">
-                    ${escapeHtml(r.name)}: ${escapeHtml(r.letter)} ${r.timedOut ? "(tempo scaduto)" : `(${r.delta >= 0 ? "+" : ""}${r.delta} pt · ${r.elapsedSec}s)`}
-                  </span>
-                `).join("")}
-              </div>
+                `;
+              }).join("")}
             </div>
           ` : ""}
 
           <div class="live-bar">
             <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:${pct}%"></div></div>
-            <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
-            <button class="warn" onclick="activeModal='CLOSE_ROUND';render();" ${!q ? "disabled" : ""}>Chiudi round</button>
-            ${!isLast
-              ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')">Prossima domanda →</button>`
-              : `<button class="primary" onclick="openLeaderboard()">Mostra classifica finale</button>`
-            }
+            ${gameState.phase !== "CLOSED" ? `
+              <button class="ok" onclick="revealOptions()" ${!q || gameState.optionsRevealed ? "disabled" : ""}>Mostra risposte</button>
+              <button class="warn" onclick="openCloseRoundModal()" ${!q ? "disabled" : ""}>Chiudi round</button>
+            ` : `
+              <button class="ok" onclick="openRoundResultScreen()">Vedi più veloce & punti →</button>
+              ${!isLast
+                ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')">Prossima domanda →</button>`
+                : `<button class="primary" onclick="openLeaderboard()">Mostra classifica finale</button>`
+              }
+            `}
           </div>
         </div>
       `;
@@ -1243,15 +1484,16 @@
           <div class="grid-host">
             <div>
               <div class="card">
-                <h3>Libreria domande (per turno / presentatore)</h3>
+                <h3>Presentatori / Librerie domande</h3>
                 <div class="controls-row" style="margin-bottom:10px;">
                   <select id="bankSelect" onchange="selectBank(this.value)" style="min-width:190px;">
                     ${gameState.questionBanks.map(b => `
                       <option value="${escapeHtml(b.id)}" ${b.id === bank.id ? "selected" : ""}>${escapeHtml(b.name)} (${b.questions.length})</option>
                     `).join("")}
                   </select>
-                  <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome libreria" style="width:180px;" onchange="renameActiveBank(this.value)" />
-                  <button onclick="createNewBank()">+ Nuova libreria</button>
+                  <input id="bankNameInput" value="${escapeHtml(bank.name)}" placeholder="Nome presentatore" style="width:190px;" onchange="renameActiveBank(this.value)" />
+                  <button class="ok" onclick="createNewBank()">+ Aggiungi presentatore</button>
+                  <button class="bad" onclick="requestDeleteActiveBank()" ${gameState.questionBanks.length <= 1 ? "disabled" : ""}>Rimuovi</button>
                 </div>
                 <div class="controls-row">
                   <button onclick="exportQuestions()">Esporta libreria JSON</button>
@@ -1389,7 +1631,8 @@
       const root = document.getElementById("appRoot");
       if (currentView === "host") {
         if (hostMode === "LIVE") root.innerHTML = renderHostLive();
-        else if (hostMode === "LEADERBOARD") root.innerHTML = renderLeaderboard();
+        else if (hostMode === "ROUND_RESULT") root.innerHTML = renderRoundResultScreen();
+        else if (hostMode === "LEADERBOARD") root.innerHTML = buildLeaderboardHtml();
         else root.innerHTML = renderHostSetup();
       } else if (currentView === "split4g") {
         root.innerHTML = `<div class="split-4g">${[1, 2, 3, 4].map(renderPlayer).join("")}</div>`;
@@ -1422,17 +1665,22 @@
     };
     window.createNewBank = function () {
       const id = "bank_" + Date.now();
-      const name = `Libreria ${gameState.questionBanks.length + 1}`;
+      const name = `Presentatore ${gameState.questionBanks.length + 1}`;
       gameState.questionBanks.push({ id, name, questions: [] });
       gameState.activeBankId = id;
       getActiveBank();
       broadcastState();
       render();
     };
+    window.requestDeleteActiveBank = requestDeleteActiveBank;
+    window.confirmDeleteActiveBank = confirmDeleteActiveBank;
 
     window.startGameLive = startGameLive;
     window.revealOptions = revealOptions;
+    window.openCloseRoundModal = openCloseRoundModal;
+    window.cancelCloseRoundModal = cancelCloseRoundModal;
     window.closeRound = closeRound;
+    window.openRoundResultScreen = openRoundResultScreen;
     window.backToSetup = backToSetup;
     window.openQuestion = openQuestion;
     window.openLeaderboard = openLeaderboard;
