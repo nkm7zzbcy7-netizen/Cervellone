@@ -1,5 +1,3 @@
-cervellone-v11.html
-100%
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -236,7 +234,8 @@ cervellone-v11.html
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, var(--ok), var(--warn), var(--bad));
-      transition: width 0.15s linear;
+      transition: width 0.08s linear;
+      will-change: width;
     }
 
     /* SCHERMATA PIU' VELOCE & PUNTEGGI ROUND */
@@ -862,8 +861,8 @@ cervellone-v11.html
     let currentView = urlCfg.view;
     let roomCode = urlCfg.room;
     const clientId = getClientId();
-    let hostMode = "SETUP"; // "SETUP" | "LIVE" | "ROUND_RESULT" | "LEADERBOARD"
-    let activeModal = null; // null | "CLOSE_ROUND" | "RESET_POINTS" | "DELETE_BANK"
+    let hostMode = "SETUP";
+    let activeModal = null;
     let timerWasRunningBeforeModal = false;
     let lastLbRenderedCount = 0;
     let lastHostBroadcastAt = 0;
@@ -1267,8 +1266,15 @@ cervellone-v11.html
       render();
     }
 
+    function backToLiveFromRoundResult() {
+      hostMode = "LIVE";
+      broadcastState();
+      render();
+    }
+
     function openRoundResultScreen() {
       hostMode = "ROUND_RESULT";
+      broadcastState();
       render();
     }
 
@@ -1403,10 +1409,22 @@ cervellone-v11.html
     }
 
     function tickTimer() {
-      if (currentView !== "host" || gameState.phase === "CLOSED" || !gameState.timerRunning || !gameState.startedAt) return;
+      if (gameState.phase === "CLOSED" || !gameState.timerRunning || !gameState.startedAt) return;
       const elapsed = (Date.now() - gameState.startedAt) / 1000;
       const rem = Math.max(0, Number((gameState.durationSec - elapsed).toFixed(1)));
       gameState.remainingSec = rem;
+
+      if (currentView === "tv") {
+        const tvFill = document.getElementById("tvTimerFill");
+        const tvTxt = document.getElementById("tvTimerText");
+        if (tvFill && gameState.durationSec > 0) {
+          tvFill.style.width = `${(rem / gameState.durationSec) * 100}%`;
+        }
+        if (tvTxt) tvTxt.textContent = `${rem.toFixed(1)}s`;
+        return;
+      }
+
+      if (currentView !== "host") return;
       if (rem <= 0) {
         closeRound();
         return;
@@ -1620,7 +1638,7 @@ cervellone-v11.html
           </div>
 
           <div class="live-bar" style="justify-content:center;margin-top:8px;">
-            <button onclick="hostMode='LIVE';render();">← Torna alle percentuali</button>
+            <button onclick="backToLiveFromRoundResult()">← Torna alle percentuali</button>
             ${!isLast
               ? `<button class="primary" onclick="openQuestion(gameState.questionIndex + 1, 'LIVE')">Prossima domanda →</button>`
               : `<button class="primary" onclick="openLeaderboard()">Mostra classifica finale</button>`
@@ -2054,7 +2072,8 @@ cervellone-v11.html
             </div>
           ` : ""}
           <div class="live-bar">
-            <div class="timer-bar"><div class="timer-fill" style="width:${pct}%"></div></div>
+            <div class="timer-bar"><div class="timer-fill" id="tvTimerFill" style="width:${pct}%"></div></div>
+            <span class="muted" id="tvTimerText">${Number(gameState.remainingSec).toFixed(1)}s</span>
             <span class="muted">Modalità TV (sola lettura — comando da telefono)</span>
           </div>
         </div>
@@ -2301,4 +2320,3 @@ cervellone-v11.html
   </script>
 </body>
 </html>
-Visualizzazione di cervellone-v11.html.
